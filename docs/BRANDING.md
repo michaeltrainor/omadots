@@ -1,6 +1,15 @@
 # Omadots Brand Guidelines
 
-The **Omadots** visual identity—**Precision Dark**—pairs tactile desktop controls with modern Wayland minimalism. Every visual element reflects what Omadots does: turning raw dotfiles into a clean, native settings experience right on your desktop—immediate, trustworthy, and effortless to use.
+The **Omadots** visual identity — **Precision Dark** — pairs tactile desktop controls with modern Wayland minimalism. Every visual element reflects what Omadots does: turning raw dotfiles into a clean, native settings experience right on your desktop — immediate, trustworthy, and effortless to use.
+
+---
+
+## Messaging & Positioning
+
+- **Product Name**: `Omadots` (display title) / `omadots` (wordmark, lowercase geometric bold)
+- **Primary Tagline**: *Native desktop settings for your Omarchy dotfiles*
+- **Supporting Line**: *Tweak Omarchy Shell, Hyprland, terminals, editors, and custom configs right from your bar — without hunting through files or breaking a single comment.*
+- **Voice**: Direct, grounded, and desktop-native. Emphasize calm precision, safety (line-preserving atomic saves, automatic backups), and effortless discovery rather than terminal-only jargon.
 
 ---
 
@@ -19,9 +28,9 @@ The Omadots mark combines two ideas:
 | **Canvas** | Obsidian | `#0B0F19` | Primary dark backgrounds, banners, social cards |
 | **Surface** | Elevated Slate | `#131A2A` | Cards, icon tile fills, panel containers |
 | **Border** | Hairline Slate | `#243049` | 1px subtle strokes, dividers, grid rules |
-| **Primary Accent** | Omarchy Cobalt | `#7AA2F7` | Primary active states, top tuner track, brand highlights |
-| **Signal Accent** | Electric Cyan | `#00D2FF` | Secondary active highlights, dot prefix, glow accents |
-| **Depth Accent** | Indigo | `#6366F1` | Gradient depth, bottom tuner node, subtle ambient lighting |
+| **Primary Accent** | Omarchy Cobalt | `#7AA2F7` | Primary active states, top/bottom tuner nodes, brand highlights |
+| **Signal Accent** | Electric Cyan | `#00D2FF` | Secondary active highlights, middle tuner node, discovery accents |
+| **Depth Accent** | Indigo | `#6366F1` | Gradient depth, subtle ambient lighting, version badges |
 | **Status / Clean** | Emerald | `#10B981` | Clean git state, saved confirmation badges |
 | **Foreground** | Crisp Off-White | `#E6EDF7` | Primary typography, node centers |
 | **Muted Text** | Cool Slate | `#8B9BB4` | Subtitles, metadata, secondary descriptions |
@@ -39,11 +48,11 @@ The Omadots mark combines two ideas:
 
 All official brand assets live under [`assets/brand/`](../assets/brand/):
 
-| Asset | Path | Format | Recommended Use |
+| Asset | Path | Format & Size | Recommended Use |
 |---|---|---|---|
-| **Hero Banner** | [`hero-banner.png`](../assets/brand/hero-banner.png) | PNG (16:9) | GitHub README header, release announcements, blog posts |
-| **Social Preview** | [`social-preview.png`](../assets/brand/social-preview.png) | PNG (16:9) | GitHub Repository Settings → Social preview (Open Graph) |
-| **App Icon** | [`app-icon.png`](../assets/brand/app-icon.png) | PNG (1:1) | Launcher promos, avatars, showcase cards |
+| **Hero Banner** | [`hero-banner.png`](../assets/brand/hero-banner.png) | PNG (1400×788, 16:9) | GitHub README header, release notes, blog posts |
+| **Social Preview** | [`social-preview.png`](../assets/brand/social-preview.png) | PNG (1280×640, 2:1) | GitHub Repository Settings → Social preview (Open Graph) |
+| **App Icon** | [`app-icon.png`](../assets/brand/app-icon.png) | PNG (512×512, 1:1) | Launcher promos, avatars, showcase cards |
 | **Primary Mark** | [`logo-mark.svg`](../assets/brand/logo-mark.svg) | SVG | Scalable emblem on dark or light backgrounds |
 | **Monochrome Light Mark** | [`logo-mark-mono-light.svg`](../assets/brand/logo-mark-mono-light.svg) | SVG | Single-color overlays on dark surfaces |
 | **Monochrome Dark Mark** | [`logo-mark-mono-dark.svg`](../assets/brand/logo-mark-mono-dark.svg) | SVG | Single-color overlays on light surfaces / print |
@@ -64,5 +73,5 @@ Curated monochrome/branded vector icons for supported tools live in [`assets/ico
 
 ### Don't
 - Don't stretch, skew, or rotate the emblem.
-- Don't alter the spacing or proportions of the three tuner tracks and leading dot.
+- Don't alter the spacing or proportions of the three staggered tuner tracks and concentric nodes.
 - Don't place the full-color dark wordmark on low-contrast mid-gray backgrounds.

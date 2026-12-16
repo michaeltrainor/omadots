@@ -34,11 +34,13 @@ flowchart LR
 |---|---|
 | [`manifest.json`](../manifest.json) | Omarchy shell plugin manifest (`id: mtd3v.dotfiles`, `kinds: ["bar-widget"]`, entry point `BarWidget.qml`). |
 | [`BarWidget.qml`](../BarWidget.qml) | Top-level `Panel` component: bar button, `KeyboardPanel` container, `PanelKeyCatcher` keyboard routing, queued `Process` runner (`engineQueue` / `pumpEngine()`), library & config views, inline drawers, and toast notifications. |
-| [`SettingRow.qml`](../SettingRow.qml) | Renders a single setting row with brand accent styling, absence/default badge, and the appropriate control (`ChoiceField`, toggle switch, bounded slider, dropdown, or text field). |
+| [`SettingRow.qml`](../SettingRow.qml) | Renders a single setting row with brand accent styling, absence/default badge, editable numeric value field, and the appropriate control (`ChoiceField`, toggle switch, `ValueSlider`, dropdown, or text field). |
+| [`ValueSlider.qml`](../ValueSlider.qml) | Scroll-safe custom slider track and animated knob that responds strictly to press-and-drag, letting wheel/trackpad gestures scroll the enclosing settings list cleanly. |
 | [`ChoiceField.qml`](../ChoiceField.qml) | Custom visual pickers for `position` (4-edge screen pad), `swatch` (material preview chips), and `segmented` (short option strips). |
 | [`BrandIcon.qml`](../BrandIcon.qml) | Renders an app's SVG/PNG icon inside a brand-tinted rounded tile, falling back cleanly to a brand-colored Nerd Font glyph. |
 | [`Model.js`](../Model.js) | Pure JavaScript helpers for text sanitization, safe JSON parsing, filtering, category/section flattening, format badges, and numeric formatting. |
 | [`i18n/en.json`](../i18n/en.json) | Localized strings with singular/plural rules loaded via `Commons.Translations`. |
+| [`skills/omadots-discover/SKILL.md`](../skills/omadots-discover/SKILL.md) | Bundled Omarchy Agent skill defining safe dotfile discovery, schema curation rules, and self-verification with `dotfiles_engine.py validate --dry-run`. |
 
 ### 2. Backend (`dotfiles_engine.py`)
 
@@ -69,7 +71,8 @@ A self-contained Python 3.11+ script using **only the Python standard library** 
 
 Unit tests live in [`tests/test_dotfiles_engine.py`](../tests/test_dotfiles_engine.py) and exercise:
 - Round-trip comment and structure preservation across all 8 formats (`toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, `jsonc`)
-- Curated vs. raw key filtering (`curatedOnly` / `--all`)
+- Curated vs. raw key filtering (`curatedOnly` / `--all`) and numeric schema type alignment
+- Local dotfile discovery (`discover`), secret-path exclusion, registry/schema validation (`validate`), and Omarchy Agent prompt generation (`agent-prompt`)
 - Full lifecycle flows: `add` → `set` → automatic backup creation → `restore` → `git-commit`
 - Per-repository git status caching
 - Omarchy shell/Hyprland default alignment

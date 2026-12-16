@@ -77,7 +77,7 @@ Each curated setting renders the control that matches its semantics:
 - **Position Pad** (`position`): A 4-edge desktop miniature (`Top`, `Bottom`, `Left`, `Right`) for bar and dock placement.
 - **Material Swatches** (`swatch`): Visual chips showing `Clear`, `Glassy`, `Solid`, and `Auto` shelf/background treatments.
 - **Segmented Controls** (`segmented`): Crisp inline toggle groups for short enumerations like dock visibility (`Always`, `Window`, `Edge`, `Off`).
-- **Switches, Sliders, Dropdowns & Text Fields**: Immediate saves for toggles, bounded numeric sliders with fine step nudging, sanitized dropdowns, and explicit `Save` commit for free-form strings.
+- **Switches, Scroll-Safe Sliders, Dropdowns & Text Fields**: Immediate saves for toggles, press-and-drag bounded sliders (`ValueSlider`) with `-`/`+` step nudgers and directly editable numeric input fields (scrolling the list never accidentally nudges a slider), sanitized dropdowns, and explicit `Save` commit for free-form strings.
 
 ### Omarchy Bar, Dock & Idle Integration
 

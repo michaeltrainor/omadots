@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Local dotfile discovery (`discover`)**: Safely scans `~/.config` for unregistered, parseable dotfiles while excluding secrets, credentials, caches, and binary files.
 - **Registry & schema validator (`validate`)**: Checks `dotfiles-manager.json` and `dotfiles-schemas.json` for schema types, control specs, numeric bounds, hex colors, secret-path safety, and optional `--dry-run` inspection.
 - **Omarchy Agent discovery & schema authoring (`agent-prompt` + `skills/omadots-discover/SKILL.md`)**: Built-in **Discover** drawer in the Apps Library and **Analyze with Agent** toolbar action launch `omarchy agent prompt` with a bundled discovery skill so the user's Omarchy coding agent can analyze any app's config and defaults, author curated visual schemas, and self-verify them.
+- **Scroll-safe `ValueSlider` & editable numeric inputs**: Replaced wheel-capturing sliders with a custom press-and-drag slider alongside an editable numeric input field so scrolling the settings list never accidentally changes values.
+
+### Changed
+- Refreshed **Precision Dark** branding assets (`hero-banner.png`, `social-preview.png`, `wordmark-dark.svg`, `wordmark-light.svg`), `README.md`, and `docs/` to reflect v1.2 native desktop settings positioning, local discovery, and Omarchy Agent authoring.
 
 ## [1.1.0] - 2026-12-15
 
