@@ -52,11 +52,15 @@ Panel {
   property bool toastIsError: false
   property bool toastVisible: false
 
-  // Pending engine invocation bookkeeping
+  // Pending engine invocation bookkeeping. Later calls wait; they are not dropped.
+  property var engineQueue: []
+  property bool engineActive: false
   property string _pendingOp: ""
   property string _engineStdout: ""
   property string _engineStderr: ""
   property string _lastSavedLabel: ""
+  property bool commitAllArmed: false
+  property string commitAllMessage: ""
 
   readonly property string enginePath: String(Qt.resolvedUrl("dotfiles_engine.py")).replace(/^file:\/\//, "")
   readonly property bool vertical: bar ? bar.vertical : false
@@ -111,13 +115,28 @@ Panel {
   }
 
   function runEngine(opName, args, labelHint) {
-    if (engineProc.running) return
-    root._pendingOp = opName
+    var next = root.engineQueue ? root.engineQueue.slice() : []
+    next.push({ op: opName, args: args, label: labelHint || "" })
+    root.engineQueue = next
+    root.busy = true
+    root.pumpEngine()
+  }
+
+  function pumpEngine() {
+    if (root.engineActive) return
+    if (!root.engineQueue || root.engineQueue.length === 0) {
+      root.busy = false
+      return
+    }
+    var job = root.engineQueue[0]
+    root.engineQueue = root.engineQueue.slice(1)
+    root._pendingOp = job.op
     root._engineStdout = ""
     root._engineStderr = ""
-    root._lastSavedLabel = labelHint || ""
+    root._lastSavedLabel = job.label || ""
+    root.engineActive = true
     root.busy = true
-    engineProc.command = ["python3", root.enginePath].concat(args)
+    engineProc.command = ["python3", root.enginePath].concat(job.args)
     engineProc.running = true
   }
 
@@ -238,7 +257,6 @@ Panel {
   }
 
   function handleEngineResult(op, exitCode, rawOut, rawErr) {
-    root.busy = false
     var payload = Model.parseJsonSafe(rawOut)
     if (!payload || !payload.ok) {
       var errMsg = (payload && payload.error) ? String(payload.error) : (rawErr || "Command failed (" + exitCode + ")")
@@ -307,6 +325,10 @@ Panel {
     })
   }
 
+  onGitDrawerOpenChanged: {
+    if (!gitDrawerOpen) commitAllArmed = false
+  }
+
   onOpenedChanged: {
     if (opened) {
       root.cursorActive = false
@@ -356,7 +378,11 @@ Panel {
       onStreamFinished: root._engineStderr = text
     }
     onExited: function(exitCode) {
-      root.handleEngineResult(root._pendingOp, exitCode, root._engineStdout, root._engineStderr)
+      root.engineActive = false
+      var op = root._pendingOp
+      root._pendingOp = ""
+      root.handleEngineResult(op, exitCode, root._engineStdout, root._engineStderr)
+      root.pumpEngine()
     }
   }
 
@@ -411,7 +437,9 @@ Panel {
         if (root.viewMode === "list") root.activateListCursor()
       }
       onCloseRequested: {
-        if (root.addDrawerOpen) {
+        if (root.commitAllArmed) {
+          root.commitAllArmed = false
+        } else if (root.addDrawerOpen) {
           root.addDrawerOpen = false
         } else if (root.backupsDrawerOpen || root.gitDrawerOpen || root.addKeyDrawerOpen) {
           root.backupsDrawerOpen = false
@@ -432,7 +460,12 @@ Panel {
           else if (t === "/") listSearchField.forceActiveFocus()
         } else if (root.viewMode === "config") {
           if (k === "b") { root.backupsDrawerOpen = !root.backupsDrawerOpen; root.gitDrawerOpen = false; root.addKeyDrawerOpen = false }
-          else if (k === "g") { root.gitDrawerOpen = !root.gitDrawerOpen; root.backupsDrawerOpen = false; root.addKeyDrawerOpen = false }
+          else if (k === "g") {
+            root.gitDrawerOpen = !root.gitDrawerOpen
+            root.commitAllArmed = false
+            root.backupsDrawerOpen = false
+            root.addKeyDrawerOpen = false
+          }
           else if (k === "o" && root.currentConfig) root.openRawFile(root.currentConfig.path)
           else if (k === "r" && root.currentConfig && root.currentConfig.reload) root.reloadCurrentConfig()
           else if (t === "/") settingsSearchField.forceActiveFocus()
@@ -1111,7 +1144,7 @@ Panel {
                 }
 
                 RowLayout {
-                  visible: Boolean(root.currentGit && root.currentGit.dirty)
+                  visible: Boolean(root.currentGit && root.currentGit.dirty) && !root.commitAllArmed
                   width: parent.width
                   spacing: Style.space(6)
 
@@ -1122,6 +1155,7 @@ Panel {
                     iconText: "\u{F0718}" // md-source_commit
                     text: Model.sanitizePlain(strings.t("action.commitFile"), 40)
                     foreground: root.fg
+                    selected: true
                     bordered: true
                     enabled: !root.busy
                     onClicked: {
@@ -1136,14 +1170,55 @@ Panel {
                     iconText: "\u{F02A2}" // md-git
                     text: Model.sanitizePlain(strings.t("action.commitAll"), 40)
                     foreground: root.fg
-                    selected: true
                     bordered: true
                     enabled: !root.busy
                     onClicked: {
                       var msg = commitMsgField.text.trim()
                       if (msg === "") msg = strings.t("git.defaultMessage").arg(String(root.currentConfig && root.currentConfig.name || "dotfiles"))
-                      root.commitCurrentGit(msg, "all")
-                      commitMsgField.text = ""
+                      root.commitAllMessage = msg
+                      root.commitAllArmed = true
+                    }
+                  }
+                }
+
+                Column {
+                  visible: Boolean(root.currentGit && root.currentGit.dirty) && root.commitAllArmed
+                  width: parent.width
+                  spacing: Style.space(6)
+
+                  Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: strings.t("git.commitAllWarning")
+                    color: root.urgentColor
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                  }
+
+                  RowLayout {
+                    width: parent.width
+                    spacing: Style.space(6)
+
+                    Item { Layout.fillWidth: true }
+
+                    Button {
+                      text: Model.sanitizePlain(strings.t("action.cancel"), 40)
+                      foreground: root.fg
+                      bordered: true
+                      onClicked: root.commitAllArmed = false
+                    }
+                    Button {
+                      text: Model.sanitizePlain(strings.t("git.commitAllConfirm"), 40)
+                      foreground: root.fg
+                      selected: true
+                      bordered: true
+                      enabled: !root.busy
+                      onClicked: {
+                        root.commitCurrentGit(root.commitAllMessage, "all")
+                        root.commitAllArmed = false
+                        commitMsgField.text = ""
+                      }
                     }
                   }
                 }
@@ -1371,6 +1446,7 @@ Panel {
                       busy: root.busy
                       saveLabel: strings.t("action.save")
                       notSetLabel: strings.t("config.notSetInFile")
+                      notWrittenLabel: strings.t("config.notWritten")
                       onValueCommitted: function(k, v, t, occ) {
                         root.saveSetting(k, v, t, occ)
                       }

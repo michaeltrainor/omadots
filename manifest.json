@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mtd3v.dotfiles",
   "name": "Dotfiles",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "mtd3v",
   "license": "MIT",
   "description": "Visual settings interface and manager for any dotfiles config with auto-parsing, custom schemas, backups, reload commands, and git commit support.",

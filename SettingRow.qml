@@ -14,7 +14,8 @@ CursorSurface {
   property bool isCursor: false
   property bool busy: false
   property string saveLabel: "Save"
-  property string notSetLabel: "Schema default · not set in file"
+  property string notSetLabel: "Omarchy default · not overridden in file"
+  property string notWrittenLabel: "Not written in this file"
 
   signal valueCommitted(string key, string valueStr, string valueType, int occurrence)
   signal editingFocusChanged(bool active)
@@ -29,6 +30,13 @@ CursorSurface {
   readonly property bool isSelect: itemType === "select" && Array.isArray(itemData && itemData.options) && itemData.options.length > 0
   readonly property bool isNumeric: itemType === "int" || itemType === "float"
   readonly property bool useSlider: isNumeric && Model.canUseSlider(itemData)
+  readonly property string controlKind: String(itemData && itemData.control || "")
+  readonly property string absenceLabel: (itemData && itemData.defaultSource === "omarchy") ? notSetLabel : notWrittenLabel
+  readonly property bool showChoice: controlKind === "position" || controlKind === "swatch" || controlKind === "segmented"
+  readonly property bool showToggle: controlKind === "toggle" || (controlKind === "" && isBool)
+  readonly property bool showSlider: !showChoice && (controlKind === "slider" || (controlKind === "" && useSlider))
+  readonly property bool showDropdown: !showChoice && (controlKind === "dropdown" || (controlKind === "" && isSelect))
+  readonly property bool showText: !showToggle && !showSlider && !showChoice && !showDropdown
   readonly property real numericStep: Model.stepForItem(itemData)
   readonly property color fg: Commons.Color.popups.text
   readonly property color dimFg: Qt.darker(fg, 1.45)
@@ -80,14 +88,30 @@ CursorSurface {
   }
 
   function activateFromKeyboard() {
-    if (isBool) {
+    if (showToggle) {
       var nextVal = !(itemData && itemData.value === true)
       root.valueCommitted(root.itemKey, nextVal ? "true" : "false", "bool", root.itemOccurrence)
-    } else if (isSelect && selectLoader.item) {
+    } else if (showChoice) {
+      root.cycleChoice(1)
+    } else if (showDropdown && selectLoader.item) {
       selectLoader.item.toggle()
     } else if (textLoader.item) {
       textLoader.item.focusInput()
     }
+  }
+
+  function cycleChoice(delta) {
+    var opts = itemData && itemData.options ? itemData.options : []
+    if (!opts.length) return
+    var current = String(itemData.value)
+    var idx = 0
+    for (var i = 0; i < opts.length; i++) {
+      var token = (opts[i] && typeof opts[i] === "object") ? String(opts[i].value) : String(opts[i])
+      if (token === current) { idx = i; break }
+    }
+    var next = opts[(idx + delta + opts.length) % opts.length]
+    var nextToken = (next && typeof next === "object") ? String(next.value) : String(next)
+    root.valueCommitted(root.itemKey, nextToken, "string", root.itemOccurrence)
   }
 
   HoverHandler {
@@ -129,7 +153,6 @@ CursorSurface {
             var parts = [root.itemKey]
             var desc = String(root.itemData && root.itemData.description || "").trim()
             if (desc !== "") parts.push(desc)
-            else if (!root.isPresent) parts.push(root.notSetLabel)
             return parts.join(" · ")
           }
           color: root.dimFg
@@ -137,11 +160,23 @@ CursorSurface {
           font.pixelSize: Style.font.caption
           elide: Text.ElideRight
         }
+
+        Text {
+          visible: !root.isPresent
+          textFormat: Text.PlainText
+          width: parent.width
+          text: root.absenceLabel
+          color: root.dimFg
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+          font.italic: true
+          elide: Text.ElideRight
+        }
       }
 
       // Bool control on right
       ToggleSwitch {
-        visible: root.isBool
+        visible: root.showToggle
         checked: Boolean(root.itemData && root.itemData.value)
         busy: root.busy
         foreground: root.fg
@@ -155,7 +190,7 @@ CursorSurface {
 
       // Numeric slider readout badge on right
       BorderSurface {
-        visible: root.useSlider
+        visible: root.showSlider
         implicitWidth: numReadout.implicitWidth + Style.space(10)
         implicitHeight: numReadout.implicitHeight + Style.space(4)
         radius: Style.cornerRadius
@@ -176,8 +211,23 @@ CursorSurface {
     }
 
     // Slider row (for numeric settings with min/max)
+    ChoiceField {
+      visible: root.showChoice
+      width: parent.width
+      mode: root.controlKind
+      options: root.itemData ? root.itemData.options : []
+      value: String(root.itemData && root.itemData.value !== undefined && root.itemData.value !== null ? root.itemData.value : "")
+      writeCurrent: !root.isPresent
+      foreground: root.fg
+      accent: root.brandAccent
+      busy: root.busy
+      onPicked: function(token) {
+        root.valueCommitted(root.itemKey, token, "string", root.itemOccurrence)
+      }
+    }
+
     RowLayout {
-      visible: root.useSlider
+      visible: root.showSlider
       width: parent.width
       spacing: Style.space(6)
 
@@ -219,7 +269,7 @@ CursorSurface {
     // Dropdown row (for select/enum settings)
     Loader {
       id: selectLoader
-      active: root.isSelect
+      active: root.showDropdown
       visible: active
       width: parent.width
       sourceComponent: Dropdown {
@@ -243,7 +293,7 @@ CursorSurface {
     // Text or unconstrained number input row
     Loader {
       id: textLoader
-      active: !root.isBool && !root.isSelect && !root.useSlider
+      active: root.showText
       visible: active
       width: parent.width
       sourceComponent: RowLayout {

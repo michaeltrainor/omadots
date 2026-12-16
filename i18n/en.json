@@ -71,6 +71,9 @@
     "other": "%1 settings"
   },
   "config.notSetInFile": "Omarchy default · not overridden in file",
+  "config.notWritten": "Not written in this file",
+  "git.commitAllWarning": "This stages every change in the repository, then commits.",
+  "git.commitAllConfirm": "Commit everything",
   "toast.saved": "Saved %1 (backup created)",
   "toast.restored": "Restored backup %1",
   "toast.reloaded": "Reloaded %1",

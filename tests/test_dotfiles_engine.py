@@ -240,7 +240,9 @@ class DotfilesEngineTests(unittest.TestCase):
         self.assertEqual(m["vim_mode"]["value"], False)
         self.assertEqual(m["font.size"]["value"], 13)
         updated = eng.update_config_text(cfg.read_text(), "jsonc", "vim_mode", True, "bool")
-        data = json.loads(updated)
+        self.assertIn("// User comment", updated)
+        self.assertIn('"size": 13', updated)
+        data = json.loads(eng.strip_jsonc_comments(updated))
         self.assertTrue(data["vim_mode"])
         self.assertEqual(data["font"]["size"], 13)
 
@@ -309,6 +311,124 @@ console.log('OK');
             res = subprocess.run(["node", "-e", js_code], capture_output=True, text=True, check=False)
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertEqual(res.stdout.strip(), "OK")
+
+
+    def test_jsonc_patch_keeps_shell_layout_and_zed_comment(self) -> None:
+        shell = self.root / "shell.json"
+        shell.write_text(
+            "{\n"
+            "  // keep me\n"
+            "  \"bar\": {\n"
+            "    \"position\": \"top\",\n"
+            "    \"background\": \"none\",\n"
+            "    \"layout\": {\n"
+            "      \"left\": [{ \"id\": \"omarchy.menu\" }]\n"
+            "    }\n"
+            "  },\n"
+            "  \"idle\": {\n"
+            "    \"lock\": 300,\n"
+            "    \"screensaver\": 150\n"
+            "  }\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        added = self.run_cli("add", "--path", str(shell), "--name", "Shell", "--format", "jsonc")
+        saved = self.run_cli("set", "--id", added["id"], "--key", "idle.lock", "--value", "600", "--type", "int")
+        self.assertTrue(saved["ok"])
+        text = shell.read_text(encoding="utf-8")
+        self.assertIn("// keep me", text)
+        self.assertIn('"id": "omarchy.menu"', text)
+        self.assertIn('"background": "none"', text)
+        self.assertIn('"lock": 600', text)
+        self.assertIn('"screensaver": 150', text)
+        self.assertNotIn('"lock": 300', text)
+
+        zed = '{\n  // theme note\n  "theme": "Tokyo Night",\n}\n'
+        inserted = eng.update_config_text(zed, "jsonc", "vim_mode", True, "bool")
+        self.assertIn("// theme note", inserted)
+        self.assertIn('"theme": "Tokyo Night"', inserted)
+        self.assertIn('"vim_mode": true', inserted)
+
+        with self.assertRaises(ValueError):
+            eng.update_jsonc_text(shell.read_text(encoding="utf-8"), "bar.layout", "gone", "string")
+
+    def test_tmux_server_flag_last_assignment_wins(self) -> None:
+        text = "set -g escape-time 0\nset -sg escape-time 10\nset -ag terminal-overrides \",*:RGB\"\n"
+        items = {item["key"]: item for item in eng.parse_config_text(text, "tmux")}
+        self.assertEqual(items["escape-time"]["value"], 10)
+        self.assertEqual(items["escape-time"]["occurrence"], 1)
+        self.assertNotIn("terminal-overrides", items)
+        updated = eng.update_config_text(text, "tmux", "escape-time", 20, "int", occurrence=1)
+        self.assertIn("set -g escape-time 0\n", updated)
+        self.assertIn("set -sg escape-time 20\n", updated)
+        self.assertIn('set -ag terminal-overrides ",*:RGB"', updated)
+
+    def test_shell_and_hypr_defaults_match_omarchy(self) -> None:
+        shell = next(preset for preset in eng.BUILTIN_PRESETS if preset["id"] == "omarchy-shell")
+        background = [opt["value"] for opt in shell["schema"]["bar.background"]["options"]]
+        self.assertEqual(background, ["none", "glassy", "opaque"])
+        dock = [opt["value"] for opt in shell["schema"]["dock.background"]["options"]]
+        self.assertEqual(dock, ["auto", "glassy", "none"])
+        self.assertEqual(shell["schema"]["dock.visibility"]["default"], "first-app")
+        self.assertEqual(shell["schema"]["dock.visibility"]["defaultSource"], "omarchy")
+        self.assertEqual(
+            eng.resolved_apply_command(shell, "bar.background", "glassy"),
+            ["omarchy", "bar", "background", "glassy"],
+        )
+        self.assertEqual(
+            eng.resolved_apply_command(shell, "dock.visibility", "first-app"),
+            ["omarchy", "dock", "visibility", "first-app"],
+        )
+        self.assertIsNone(eng.resolved_apply_command(shell, "idle.lock", 600))
+        with self.assertRaises(ValueError):
+            eng.resolved_apply_command(shell, "bar.background", "solid")
+        with self.assertRaises(ValueError):
+            eng.resolved_apply_command({"apply": {"x": ["rm", "-rf", "/"]}, "schema": {}}, "x", "now")
+
+        look = next(preset for preset in eng.BUILTIN_PRESETS if preset["id"] == "hyprland-look")
+        gaps = eng.build_schema_item("general.gaps_in", look["schema"]["general.gaps_in"], None)
+        self.assertEqual(gaps["value"], 5)
+        self.assertFalse(gaps["present"])
+        self.assertEqual(gaps["defaultSource"], "omarchy")
+        self.assertEqual(gaps["control"], "slider")
+        layout = eng.build_schema_item("general.layout", look["schema"]["general.layout"], None)
+        self.assertEqual(layout["control"], "segmented")
+        bar = eng.build_schema_item("bar.position", shell["schema"]["bar.position"], None)
+        self.assertEqual(bar["control"], "position")
+        shelf = eng.build_schema_item("dock.background", shell["schema"]["dock.background"], None)
+        self.assertEqual(shelf["control"], "swatch")
+
+        typed = next(preset for preset in eng.BUILTIN_PRESETS if preset["id"] == "hyprland-input")
+        self.assertTrue(typed["schema"]["input.numlock_by_default"]["default"])
+        self.assertEqual(typed["schema"]["input.numlock_by_default"]["defaultSource"], "omarchy")
+
+    def test_git_status_runs_once_per_repository(self) -> None:
+        repo = self.root / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+        first = repo / "a.toml"
+        second = repo / "b.toml"
+        first.write_text("x = 1\n", encoding="utf-8")
+        second.write_text("y = 2\n", encoding="utf-8")
+        calls: list[list[str]] = []
+        original = eng.run_git
+
+        def wrapped(repo_dir: Path, args: list[str], timeout: float = 5.0):
+            if args and args[0] == "status":
+                calls.append(args)
+            return original(repo_dir, args, timeout=timeout)
+
+        eng.run_git = wrapped
+        try:
+            cache: dict[str, tuple[str, str, bool]] = {}
+            one = eng.get_git_info(first, status_cache=cache)
+            two = eng.get_git_info(second, status_cache=cache)
+        finally:
+            eng.run_git = original
+        self.assertTrue(one["tracked"])
+        self.assertTrue(two["tracked"])
+        self.assertEqual(one["repoRoot"], two["repoRoot"])
+        self.assertEqual(len(calls), 1)
 
 
 if __name__ == "__main__":

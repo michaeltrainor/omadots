@@ -4,10 +4,13 @@ A branded, keyboard-driven dotfiles settings hub for the [Omarchy](https://omarc
 
 ## Features
 
-- **Curated, app-branded settings**: Auto-detects Omarchy and installed apps/tools (`Omarchy Shell`, `Hyprland Look & Feel`, `Hyprland Input`, `Ghostty`, `Foot`, `Alacritty`, `Kitty`, `Zed`, `Plain`, `Git`, `Starship`, `Tmux`, `btop`), displaying only obvious user settings with native toggles, sliders, dropdowns, and text fields.
-- **Any dotfile + custom schemas**: Register any config file (`+` or `a`) across `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, and `jsonc`, or customize schemas in `~/.config/omarchy/dotfiles-manager.json` / `~/.config/omarchy/dotfiles-schemas.json`. Toggle `{ }` in any curated app to inspect or edit raw keys.
-- **Safe atomic saves & auto-backups**: Every save writes atomically, preserves comments/formatting, and stores a timestamped backup under `~/.local/state/omarchy/dotfiles-manager/backups/` with one-click revert/restore (`b`).
-- **Reload, raw editor & git**: Run per-config reload commands (`r`), open the raw file in `omarchy-launch-editor` (`o`), and inspect git status or quick-commit tracked dotfiles (`g`).
+- **Curated overrides for Omarchy and the apps it ships**: Shows `Omarchy Shell`, `Hyprland Look & Feel`, `Hyprland Input`, and installed tools (`Ghostty`, `Foot`, `Alacritty`, `Kitty`, `Zed`, `Plain`, `Git`, `Starship`, `Tmux`, `btop`) only when that app is present. Each setting uses the control that matches it: a position pad, material swatches, short segments, a switch, a slider, or a text field.
+- **Omarchy's own commands for the bar and dock**: Position, background, and dock visibility call `omarchy bar` and `omarchy dock`. Idle timers are patched inside `shell.json` so the bar layout is left untouched. A value that is not in the file is labeled as an Omarchy default only when that default comes from Omarchy itself.
+- **Line-preserving saves**: TOML, INI, key-value, Kitty, Hyprland, Tmux, and JSON/JSONC edits change the one value and keep comments, includes, and neighboring keys. A timestamped backup is stored under `~/.local/state/omarchy/dotfiles-manager/backups/` before every save (`b` restores).
+- **Raw mode is an escape hatch**: `{ }` reveals every parsed key. That view can break includes, arrays, keybinds, and credential helpers, because those lines are not curated settings.
+- **Reload, editor, and git**: Run the app's reload command (`r`), open the file in `omarchy-launch-editor` (`o`), or commit that file (`g`). Committing the whole repository asks first.
+
+Register another file with `+` or `a`. Formats: `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, and `jsonc`. Extra schemas live in `~/.config/omarchy/dotfiles-manager.json` and `~/.config/omarchy/dotfiles-schemas.json`.
 
 ## Development
 

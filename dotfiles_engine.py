@@ -120,34 +120,75 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "format": "jsonc",
         "reload": "omarchy-shell shell reloadPlugins",
         "curatedOnly": True,
+        "apply": {
+            "bar.position": ["omarchy", "bar", "position"],
+            "bar.background": ["omarchy", "bar", "background"],
+            "dock.position": ["omarchy", "dock", "position"],
+            "dock.background": ["omarchy", "dock", "background"],
+            "dock.visibility": ["omarchy", "dock", "visibility"],
+        },
         "schema": {
             "bar.position": {
-                "label": "Bar Position", "section": "Bar", "type": "select",
-                "options": ["top", "bottom", "left", "right"], "default": "top",
+                "label": "Bar Position", "section": "Bar", "type": "select", "control": "position",
+                "options": [
+                    {"value": "top", "label": "Top"},
+                    {"value": "bottom", "label": "Bottom"},
+                    {"value": "left", "label": "Left"},
+                    {"value": "right", "label": "Right"},
+                ],
+                "default": "top", "defaultSource": "omarchy",
                 "description": "Screen edge for the status bar",
             },
             "bar.background": {
-                "label": "Bar Background", "section": "Bar", "type": "select",
-                "options": ["none", "solid", "auto"], "default": "none",
-                "description": "Transparent or themed bar strip",
+                "label": "Bar Background", "section": "Bar", "type": "select", "control": "swatch",
+                "options": [
+                    {"value": "none", "label": "Clear", "swatch": "none", "tooltip": "No strip behind the bar"},
+                    {"value": "glassy", "label": "Glassy", "swatch": "glassy", "tooltip": "Blur what is behind the bar"},
+                    {"value": "opaque", "label": "Solid", "swatch": "opaque", "tooltip": "Solid themed strip"},
+                ],
+                "default": "none", "defaultSource": "omarchy",
+                "description": "How the bar sits on the desktop",
             },
             "dock.position": {
-                "label": "Dock Position", "section": "Dock", "type": "select",
-                "options": ["bottom", "top", "left", "right"], "default": "bottom",
-                "description": "Floating workspace dock edge",
+                "label": "Dock Position", "section": "Dock", "type": "select", "control": "position",
+                "options": [
+                    {"value": "top", "label": "Top"},
+                    {"value": "bottom", "label": "Bottom"},
+                    {"value": "left", "label": "Left"},
+                    {"value": "right", "label": "Right"},
+                ],
+                "default": "bottom", "defaultSource": "omarchy",
+                "description": "Screen edge for the dock",
+            },
+            "dock.visibility": {
+                "label": "Dock Visibility", "section": "Dock", "type": "select", "control": "segmented",
+                "options": [
+                    {"value": "always", "label": "Always", "tooltip": "Stay out on every workspace"},
+                    {"value": "first-app", "label": "Window", "tooltip": "Hide until the workspace has a window"},
+                    {"value": "hidden", "label": "Edge", "tooltip": "Show only while the pointer is at the edge"},
+                    {"value": "off", "label": "Off", "tooltip": "Turn the dock off"},
+                ],
+                "default": "first-app", "defaultSource": "omarchy",
+                "description": "When the dock is out",
             },
             "dock.background": {
-                "label": "Dock Background", "section": "Dock", "type": "select",
-                "options": ["auto", "solid", "none"], "default": "auto",
+                "label": "Dock Shelf", "section": "Dock", "type": "select", "control": "swatch",
+                "options": [
+                    {"value": "auto", "label": "Auto", "swatch": "auto", "tooltip": "Glassy once a window is open"},
+                    {"value": "glassy", "label": "Glassy", "swatch": "glassy", "tooltip": "Always blur what is behind the dock"},
+                    {"value": "none", "label": "Clear", "swatch": "none", "tooltip": "No shelf behind the icons"},
+                ],
+                "default": "auto", "defaultSource": "omarchy",
+                "description": "Shelf behind the dock icons",
             },
             "idle.screensaver": {
                 "label": "Screensaver Delay (s)", "section": "Idle & Lock", "type": "int",
-                "min": 30, "max": 900, "step": 30, "default": 150,
+                "min": 30, "max": 900, "step": 30, "default": 150, "defaultSource": "omarchy",
                 "description": "Seconds idle before screensaver starts",
             },
             "idle.lock": {
                 "label": "Lock Delay (s)", "section": "Idle & Lock", "type": "int",
-                "min": 60, "max": 1800, "step": 30, "default": 300,
+                "min": 60, "max": 1800, "step": 30, "default": 300, "defaultSource": "omarchy",
                 "description": "Seconds idle before locking session",
             },
         },
@@ -168,25 +209,26 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "schema": {
             "general.gaps_in": {
                 "label": "Inner Gaps", "section": "Windows & Layout", "type": "int",
-                "min": 0, "max": 32, "step": 1, "default": 5,
+                "min": 0, "max": 32, "step": 1, "default": 5, "defaultSource": "omarchy",
                 "description": "Space between tiled windows",
             },
             "general.gaps_out": {
                 "label": "Outer Gaps", "section": "Windows & Layout", "type": "int",
-                "min": 0, "max": 48, "step": 1, "default": 10,
+                "min": 0, "max": 48, "step": 1, "default": 10, "defaultSource": "omarchy",
                 "description": "Space between windows and screen edge",
             },
             "general.border_size": {
                 "label": "Border Width", "section": "Windows & Layout", "type": "int",
-                "min": 0, "max": 8, "step": 1, "default": 2,
+                "min": 0, "max": 8, "step": 1, "default": 2, "defaultSource": "omarchy",
             },
             "general.layout": {
                 "label": "Tiling Layout", "section": "Windows & Layout", "type": "select",
                 "options": ["dwindle", "master", "scrolling"], "default": "dwindle",
+                "defaultSource": "omarchy",
             },
             "decoration.rounding": {
                 "label": "Corner Rounding", "section": "Decoration", "type": "int",
-                "min": 0, "max": 24, "step": 1, "default": 0,
+                "min": 0, "max": 24, "step": 1, "default": 0, "defaultSource": "omarchy",
                 "description": "Window corner radius in pixels",
             },
             "decoration.dim_inactive": {
@@ -199,7 +241,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
             },
             "animations.enabled": {
                 "label": "Window Animations", "section": "Motion", "type": "bool",
-                "default": True,
+                "default": True, "defaultSource": "omarchy",
             },
             "scrolling.column_width": {
                 "label": "Scrolling Column Width", "section": "Motion", "type": "float",
@@ -232,19 +274,19 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
             },
             "input.repeat_rate": {
                 "label": "Key Repeat Rate", "section": "Keyboard", "type": "int",
-                "min": 15, "max": 80, "step": 5, "default": 40,
+                "min": 15, "max": 80, "step": 5, "default": 40, "defaultSource": "omarchy",
             },
             "input.repeat_delay": {
                 "label": "Repeat Delay (ms)", "section": "Keyboard", "type": "int",
-                "min": 120, "max": 600, "step": 10, "default": 250,
+                "min": 120, "max": 600, "step": 10, "default": 250, "defaultSource": "omarchy",
             },
             "input.numlock_by_default": {
                 "label": "NumLock on Startup", "section": "Keyboard", "type": "bool",
-                "default": False,
+                "default": True, "defaultSource": "omarchy",
             },
             "input.sensitivity": {
                 "label": "Pointer Sensitivity", "section": "Mouse", "type": "float",
-                "min": -1.0, "max": 1.0, "step": 0.05, "default": 0.0,
+                "min": -1.0, "max": 1.0, "step": 0.05, "default": 0.0, "defaultSource": "omarchy",
             },
             "input.accel_profile": {
                 "label": "Acceleration Profile", "section": "Mouse", "type": "select",
@@ -252,15 +294,15 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
             },
             "input.touchpad.natural_scroll": {
                 "label": "Natural Scrolling", "section": "Touchpad", "type": "bool",
-                "default": False,
+                "default": False, "defaultSource": "omarchy",
             },
             "input.touchpad.clickfinger_behavior": {
                 "label": "Two-Finger Right Click", "section": "Touchpad", "type": "bool",
-                "default": True,
+                "default": True, "defaultSource": "omarchy",
             },
             "input.touchpad.scroll_factor": {
                 "label": "Touchpad Scroll Speed", "section": "Touchpad", "type": "float",
-                "min": 0.1, "max": 2.0, "step": 0.05, "default": 0.4,
+                "min": 0.1, "max": 2.0, "step": 0.05, "default": 0.4, "defaultSource": "omarchy",
             },
             "input.touchpad.disable_while_typing": {
                 "label": "Disable While Typing", "section": "Touchpad", "type": "bool",
@@ -631,6 +673,7 @@ def build_catalog() -> list[dict[str, Any]]:
             "isPreset": True,
             "curatedOnly": bool(preset.get("curatedOnly", False)),
             "schema": merged_schema,
+            "apply": preset.get("apply") if isinstance(preset.get("apply"), dict) else {},
         }
         by_id[pid] = entry
         order.append(pid)
@@ -1081,12 +1124,12 @@ def parse_tmux_items(text: str) -> list[dict[str, Any]]:
             pending_comment = stripped.lstrip("#").strip()
             continue
         # Match `set -g key val`, `setw -g key val`, `set-option -g key val`, skip `-ag`
-        m = re.match(r"^(set|setw|set-option|set-window-option)\s+(-[guw]+)\s+([A-Za-z0-9_-]+)\s+(.+)$", stripped)
+        m = re.match(r"^(set|setw|set-option|set-window-option)\s+(-[A-Za-z]+)\s+([A-Za-z0-9_-]+)\s+(.+)$", stripped)
         if not m:
             pending_comment = ""
             continue
         flags = m.group(2)
-        if "a" in flags:
+        if "a" in flags or "u" in flags:
             pending_comment = ""
             continue
         raw_k = m.group(3).strip()
@@ -1110,7 +1153,16 @@ def parse_tmux_items(text: str) -> list[dict[str, Any]]:
             "present": True,
         })
         pending_comment = ""
-    return items
+
+    # The last assignment is the one Tmux applies. Keep its occurrence index
+    # so a later write edits that line and leaves the earlier one alone.
+    last: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+    for it in items:
+        if it["key"] not in last:
+            order.append(it["key"])
+        last[it["key"]] = it
+    return [last[key] for key in order]
 
 
 def parse_hyprconf_items(text: str) -> list[dict[str, Any]]:
@@ -1492,11 +1544,11 @@ def update_tmux_text(text: str, key: str, value: Any, vtype: str, occurrence: in
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        m = re.match(r"^(\s*)(set|setw|set-option|set-window-option)(\s+-[guw]+\s+)([A-Za-z0-9_-]+)(\s+)(.*?)(\r?\n?)$", line)
+        m = re.match(r"^(\s*)(set|setw|set-option|set-window-option)(\s+-[A-Za-z]+\s+)([A-Za-z0-9_-]+)(\s+)(.*?)(\r?\n?)$", line)
         if not m:
             continue
         indent, cmd, flags, raw_k, ws, rest, nl = m.groups()
-        if "a" in flags:
+        if "a" in flags or "u" in flags:
             continue
         if raw_k == key:
             if seen == occurrence:
@@ -1690,18 +1742,194 @@ def update_hyprlua_text(text: str, key: str, value: Any, vtype: str) -> str:
     return "".join(lines)
 
 
+def format_json_scalar(value: Any, vtype: str) -> str:
+    if vtype == "bool":
+        return "true" if value else "false"
+    if vtype == "int":
+        return str(int(value))
+    if vtype == "float":
+        text = f"{float(value):.6f}".rstrip("0").rstrip(".")
+        return text if text not in ("", "-", ".") else "0"
+    return json.dumps(str(value), ensure_ascii=False)
+
+
+class _JsoncEditor:
+    """Find one scalar in a JSONC document without rewriting the rest of it."""
+
+    def __init__(self, text: str):
+        self.text = text
+        self.n = len(text)
+        self.i = 0
+
+    def peek(self) -> str:
+        return self.text[self.i] if self.i < self.n else ""
+
+    def skip_ws_comments(self) -> None:
+        while self.i < self.n:
+            ch = self.text[self.i]
+            if ch in " \t\r\n":
+                self.i += 1
+                continue
+            if ch == "/" and self.i + 1 < self.n and self.text[self.i + 1] == "/":
+                self.i += 2
+                while self.i < self.n and self.text[self.i] != "\n":
+                    self.i += 1
+                continue
+            if ch == "/" and self.i + 1 < self.n and self.text[self.i + 1] == "*":
+                self.i += 2
+                while self.i + 1 < self.n and not (self.text[self.i] == "*" and self.text[self.i + 1] == "/"):
+                    self.i += 1
+                self.i = min(self.n, self.i + 2)
+                continue
+            break
+
+    def skip_string(self) -> None:
+        if self.peek() != '"':
+            raise ValueError("Expected a string")
+        self.i += 1
+        while self.i < self.n:
+            ch = self.text[self.i]
+            if ch == "\\":
+                self.i += 2
+                continue
+            self.i += 1
+            if ch == '"':
+                return
+        raise ValueError("Unterminated string")
+
+    def parse_string(self) -> str:
+        start = self.i
+        self.skip_string()
+        try:
+            parsed = json.loads(self.text[start:self.i])
+        except Exception:
+            parsed = self.text[start + 1:self.i - 1]
+        return str(parsed)
+
+    def skip_literal(self) -> None:
+        while self.i < self.n and self.text[self.i] not in ",}] \t\r\n/":
+            self.i += 1
+
+    def skip_value(self) -> None:
+        self.skip_ws_comments()
+        ch = self.peek()
+        if ch == '"':
+            self.skip_string()
+        elif ch == "{":
+            self.skip_container("}")
+        elif ch == "[":
+            self.skip_container("]")
+        elif ch:
+            self.skip_literal()
+        else:
+            raise ValueError("Unexpected end of JSON")
+
+    def skip_container(self, end: str) -> None:
+        self.i += 1
+        while self.i < self.n:
+            self.skip_ws_comments()
+            if self.peek() == end:
+                self.i += 1
+                return
+            if self.peek() == ",":
+                self.i += 1
+                continue
+            if end == "}":
+                self.skip_string()
+                self.skip_ws_comments()
+                if self.peek() == ":":
+                    self.i += 1
+            self.skip_value()
+        raise ValueError("Unbalanced JSON")
+
+    def locate(self, parts: list[str]) -> dict[str, Any]:
+        self.i = 0
+        self.skip_ws_comments()
+        if self.i >= self.n:
+            return {"kind": "fresh", "parts": parts}
+        if self.peek() != "{":
+            raise ValueError("JSON root must be an object")
+        return self._walk_object(parts)
+
+    def _walk_object(self, parts: list[str]) -> dict[str, Any]:
+        if self.peek() != "{":
+            raise ValueError("Refusing to replace a nested value with a scalar")
+        self.i += 1
+        last_value_end: int | None = None
+        while True:
+            self.skip_ws_comments()
+            if self.peek() == "}":
+                needs_comma = False
+                if last_value_end is not None:
+                    between = strip_jsonc_comments(self.text[last_value_end:self.i])
+                    needs_comma = "," not in between
+                return {
+                    "kind": "insert",
+                    "brace": self.i,
+                    "parts": parts,
+                    "needs_comma": needs_comma,
+                }
+            if self.peek() == ",":
+                self.i += 1
+                continue
+            key = self.parse_string()
+            self.skip_ws_comments()
+            if self.peek() != ":":
+                raise ValueError("Expected ':' in JSON object")
+            self.i += 1
+            self.skip_ws_comments()
+            if key == parts[0]:
+                if len(parts) == 1:
+                    if self.peek() in "{[":
+                        raise ValueError(f"Refusing to replace nested value at '{'.'.join(parts)}'")
+                    start = self.i
+                    if self.peek() == '"':
+                        self.skip_string()
+                    else:
+                        self.skip_literal()
+                    return {"kind": "replace", "start": start, "end": self.i}
+                return self._walk_object(parts[1:])
+            self.skip_value()
+            last_value_end = self.i
+
+
+def _render_json_member(parts: list[str], formatted: str, key_indent: int) -> str:
+    key = json.dumps(parts[0], ensure_ascii=False)
+    if len(parts) == 1:
+        return f"{' ' * key_indent}{key}: {formatted}"
+    nested = _render_json_member(parts[1:], formatted, key_indent + 2)
+    return f"{' ' * key_indent}{key}: {{\n{nested}\n{' ' * key_indent}}}"
+
+
+def _splice_json_member(text: str, edit: dict[str, Any], formatted: str) -> str:
+    if edit["kind"] == "fresh":
+        body = _render_json_member(edit["parts"], formatted, 2)
+        return "{\n" + body + "\n}\n"
+    if edit["kind"] == "replace":
+        return text[:edit["start"]] + formatted + text[edit["end"]:]
+    brace = int(edit["brace"])
+    line_start = text.rfind("\n", 0, brace) + 1
+    brace_indent = len(text[line_start:brace]) - len(text[line_start:brace].lstrip(" "))
+    member = _render_json_member(edit["parts"], formatted, brace_indent + 2)
+    comma = "," if edit["needs_comma"] else ""
+    if text[line_start:brace].strip() == "":
+        insertion = f"{comma}\n{member}\n{' ' * brace_indent}"
+    else:
+        insertion = f"{comma} {member.strip()} "
+    return text[:brace] + insertion + text[brace:]
+
+
 def update_jsonc_text(text: str, key: str, value: Any, vtype: str) -> str:
-    data = json.loads(strip_jsonc_comments(text)) if text.strip() else {}
-    if not isinstance(data, dict):
-        raise ValueError("JSON root must be an object")
-    parts = key.split(".")
-    cur = data
-    for p in parts[:-1]:
-        if p not in cur or not isinstance(cur[p], dict):
-            cur[p] = {}
-        cur = cur[p]
-    cur[parts[-1]] = value
-    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    """Patch one scalar and leave comments, arrays, and neighboring keys in place."""
+    parts = [part for part in key.split(".") if part]
+    if not parts:
+        raise ValueError("Key is required")
+    formatted = format_json_scalar(value, vtype)
+    edit = _JsoncEditor(text).locate(parts)
+    updated = _splice_json_member(text, edit, formatted)
+    if not updated.endswith("\n"):
+        updated += "\n"
+    return updated
 
 
 def update_config_text(text: str, fmt: str, key: str, value: Any, vtype: str, occurrence: int = 0) -> str:
@@ -1833,7 +2061,11 @@ def run_git(repo_dir: Path, args: list[str], timeout: float = 5.0) -> subprocess
     )
 
 
-def get_git_info(path: Path, detailed: bool = False) -> dict[str, Any]:
+def get_git_info(
+    path: Path,
+    detailed: bool = False,
+    status_cache: dict[str, tuple[str, str, bool]] | None = None,
+) -> dict[str, Any]:
     real_path = path.resolve() if path.exists() else path.parent.resolve() / path.name
     work_dir = real_path.parent if real_path.parent.exists() else Path.home()
     try:
@@ -1844,10 +2076,19 @@ def get_git_info(path: Path, detailed: bool = False) -> dict[str, Any]:
         return {"tracked": False}
 
     repo_root = Path(top.stdout.strip())
-    branch_res = run_git(repo_root, ["rev-parse", "--abbrev-ref", "HEAD"])
-    branch = branch_res.stdout.strip() if branch_res.returncode == 0 else "HEAD"
+    cache_key = str(repo_root)
+    cached = status_cache.get(cache_key) if status_cache is not None else None
+    if cached is None:
+        branch_res = run_git(repo_root, ["rev-parse", "--abbrev-ref", "HEAD"])
+        branch = branch_res.stdout.strip() if branch_res.returncode == 0 else "HEAD"
+        status_res = run_git(repo_root, ["status", "--porcelain=v1", "-uall"])
+        status_ok = status_res.returncode == 0
+        status_text = status_res.stdout if status_ok else ""
+        if status_cache is not None:
+            status_cache[cache_key] = (branch, status_text, status_ok)
+    else:
+        branch, status_text, status_ok = cached
 
-    status_res = run_git(repo_root, ["status", "--porcelain=v1", "-uall"])
     changed_files: list[dict[str, str]] = []
     file_status = ""
     rel_str = ""
@@ -1856,8 +2097,8 @@ def get_git_info(path: Path, detailed: bool = False) -> dict[str, Any]:
     except ValueError:
         rel_str = ""
 
-    if status_res.returncode == 0:
-        for line in status_res.stdout.splitlines():
+    if status_ok:
+        for line in status_text.splitlines():
             if len(line) < 4:
                 continue
             code = line[:2]
@@ -1924,11 +2165,97 @@ def git_commit_config(path: Path, message: str, scope: str = "file") -> dict[str
 # Schema merging & section grouping (curated-first!)
 # ---------------------------------------------------------------------------
 
+CONTROL_NAMES = {"segmented", "dropdown", "slider", "toggle", "text", "position", "swatch"}
+ALLOWED_APPLY = {
+    ("omarchy", "bar", "position"),
+    ("omarchy", "bar", "background"),
+    ("omarchy", "dock", "position"),
+    ("omarchy", "dock", "background"),
+    ("omarchy", "dock", "visibility"),
+}
+
+
+def normalize_options(options: list[Any]) -> list[dict[str, str]]:
+    normalized: list[dict[str, str]] = []
+    for opt in options:
+        if isinstance(opt, dict) and opt.get("value") is not None:
+            item = {"value": str(opt["value"]), "label": str(opt.get("label") or opt["value"])}
+            swatch = str(opt.get("swatch") or "")
+            if swatch in {"none", "glassy", "opaque", "auto"}:
+                item["swatch"] = swatch
+            tooltip = str(opt.get("tooltip") or "").strip()
+            if tooltip:
+                item["tooltip"] = tooltip[:160]
+        elif isinstance(opt, (str, int, float, bool)):
+            item = {"value": str(opt), "label": str(opt)}
+        else:
+            continue
+        normalized.append(item)
+    return normalized
+
+
+def infer_control(stype: str, meta: dict[str, Any], options: list[dict[str, str]]) -> str:
+    explicit = str(meta.get("control") or "")
+    if explicit in CONTROL_NAMES:
+        return explicit
+    if any(opt.get("swatch") for opt in options):
+        return "swatch"
+    if stype == "bool":
+        return "toggle"
+    has_range = (
+        stype in {"int", "float"}
+        and isinstance(meta.get("min"), (int, float))
+        and isinstance(meta.get("max"), (int, float))
+        and meta["max"] > meta["min"]
+    )
+    if has_range:
+        return "slider"
+    if stype == "select" or options:
+        values = [opt["value"] for opt in options]
+        if values and set(values) <= {"top", "bottom", "left", "right"} and len(values) >= 3:
+            return "position"
+        labels = [opt["label"] for opt in options]
+        if 0 < len(labels) <= 4 and all(len(label) <= 14 for label in labels):
+            return "segmented"
+        if options:
+            return "dropdown"
+    return "text"
+
+
+def resolved_apply_command(entry: dict[str, Any], key: str, value: Any) -> list[str] | None:
+    """Return an allowlisted Omarchy setter, or None when the key is a file edit."""
+    apply_map = entry.get("apply")
+    if not isinstance(apply_map, dict) or key not in apply_map:
+        return None
+    base = apply_map.get(key)
+    if not isinstance(base, list) or not base:
+        return None
+    argv = [str(part) for part in base]
+    if tuple(argv) not in ALLOWED_APPLY:
+        raise ValueError("This setting does not have an allowed Omarchy command")
+    text = str(value)
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", text):
+        raise ValueError("Value is not allowed for this setting")
+    schema = entry.get("schema") if isinstance(entry.get("schema"), dict) else {}
+    meta = schema.get(key) if isinstance(schema, dict) else None
+    allowed: list[str] = []
+    if isinstance(meta, dict) and isinstance(meta.get("options"), list):
+        for opt in meta["options"]:
+            if isinstance(opt, dict):
+                allowed.append(str(opt.get("value")))
+            else:
+                allowed.append(str(opt))
+    if allowed and text not in allowed:
+        raise ValueError(f"Value must be one of: {', '.join(allowed)}")
+    return argv + [text]
+
+
 def build_schema_item(sk: str, meta: dict[str, Any], parsed_match: dict[str, Any] | None) -> dict[str, Any]:
     stype = meta.get("type", parsed_match["type"] if parsed_match else "string")
     if stype not in ("bool", "int", "float", "select", "string"):
         stype = "string"
-    if isinstance(meta.get("options"), list) and stype == "string":
+    options = normalize_options(meta["options"]) if isinstance(meta.get("options"), list) else []
+    if options and stype == "string":
         stype = "select"
 
     if parsed_match is not None:
@@ -1966,11 +2293,14 @@ def build_schema_item(sk: str, meta: dict[str, Any], parsed_match: dict[str, Any
         "occurrence": occ,
         "present": present,
         "curated": True,
+        "control": infer_control(stype, meta, options),
     }
+    if meta.get("defaultSource") == "omarchy":
+        entry["defaultSource"] = "omarchy"
     if "default" in meta:
         entry["defaultValue"] = meta["default"]
-    if isinstance(meta.get("options"), list):
-        entry["options"] = meta["options"]
+    if options:
+        entry["options"] = options
     for num_k in ("min", "max", "step"):
         if num_k in meta and isinstance(meta[num_k], (int, float)):
             entry[num_k] = meta[num_k]
@@ -2016,6 +2346,12 @@ def merge_items_with_schema(
         if isinstance(item.get("value"), str) and len(item["value"]) > MAX_STRING_LEN:
             item["value"] = item["value"][:MAX_STRING_LEN]
         item["curated"] = False
+        if item.get("type") == "bool":
+            item["control"] = "toggle"
+        elif item.get("type") in ("int", "float") and isinstance(item.get("min"), (int, float)) and isinstance(item.get("max"), (int, float)):
+            item["control"] = "slider"
+        else:
+            item["control"] = "text"
         result.append(item)
 
     return result, 0
@@ -2040,6 +2376,7 @@ def group_sections(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def cmd_list(_args: argparse.Namespace) -> dict[str, Any]:
     catalog = build_catalog()
     out = []
+    status_cache: dict[str, tuple[str, str, bool]] = {}
     for entry in catalog:
         p = Path(entry["path"])
         exists = p.is_file()
@@ -2050,7 +2387,7 @@ def cmd_list(_args: argparse.Namespace) -> dict[str, Any]:
                 detected = detect_format(p, sample, "auto")
             except OSError:
                 detected = "kv"
-        git_info = get_git_info(p, detailed=False) if exists else {"tracked": False}
+        git_info = get_git_info(p, detailed=False, status_cache=status_cache) if exists else {"tracked": False}
         out.append({
             "id": entry["id"],
             "name": entry["name"],
@@ -2140,6 +2477,18 @@ def cmd_set(args: argparse.Namespace) -> dict[str, Any]:
     fmt = detect_format(p, text, entry.get("format", "auto"))
     vtype = args.type or "string"
     val = coerce_value(args.value, vtype)
+    apply_argv = resolved_apply_command(entry, args.key, val)
+    if apply_argv:
+        if p.is_file():
+            create_backup(entry["id"], p, prefix="save")
+        proc = subprocess.run(apply_argv, capture_output=True, text=True, timeout=15, check=False)
+        if proc.returncode != 0:
+            detail = proc.stderr.strip() or proc.stdout.strip() or f"Exited with code {proc.returncode}"
+            raise RuntimeError(detail)
+        refreshed = cmd_inspect(argparse.Namespace(id=args.id, path=args.path, all=getattr(args, "all", False)))
+        refreshed["savedKey"] = args.key
+        refreshed["appliedWith"] = apply_argv[0:3]
+        return refreshed
     new_text = update_config_text(text, fmt, args.key, val, vtype, occurrence=args.occurrence)
 
     if fmt == "toml":
