@@ -5,7 +5,7 @@
 <h1 align="center">Omadots</h1>
 
 <p align="center">
-  <strong>A branded, keyboard-driven dotfiles settings hub for the <a href="https://omarchy.org">Omarchy</a> shell.</strong>
+  <strong>A branded, visual, mouse-driven dotfiles settings hub for the <a href="https://omarchy.org">Omarchy</a> shell.</strong>
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
   <a href="#features">Features</a> •
   <a href="#supported-apps--formats">Supported Apps</a> •
   <a href="#installation">Installation</a> •
-  <a href="#keyboard-shortcuts">Shortcuts</a> •
+  <a href="#using-omadots">Using Omadots</a> •
   <a href="#documentation">Docs</a> •
   <a href="docs/BRANDING.md">Brand Kit</a>
 </p>
@@ -37,10 +37,10 @@
 - **Purpose-Built Controls** — Every setting renders the control that matches its data: a 4-edge **position pad**, **material swatches** (`Clear`, `Glassy`, `Solid`, `Auto`), **segmented pickers**, **switches**, **bounded sliders**, **dropdowns**, or **text inputs**.
 - **Native Omarchy Bar & Dock Commands** — Bar and dock placement, shelf materials, and visibility invoke `omarchy bar` and `omarchy dock` directly, while idle timers patch `shell.json` in place without disturbing your bar layout. Unset keys show an Omarchy default badge only when that default comes from Omarchy itself.
 - **Line- & Comment-Preserving Atomic Saves** — Updates exactly the targeted value across `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, and `jsonc` while preserving comments, includes, and neighboring keys.
-- **Automatic Backups & Instant Restore** — Writes a timestamped snapshot to `~/.local/state/omarchy/dotfiles-manager/backups/` before every save (retaining up to 20 per config). Press `b` to inspect history or revert with one click.
-- **Built-in Reload, Editor & Git Workflow** — Run an app's reload command (`r`), jump straight to `omarchy-launch-editor` (`o`), or commit the edited file (`g`). Repository-wide commits prompt for confirmation first.
+- **Automatic Backups & Instant Restore** — Writes a timestamped snapshot to `~/.local/state/omarchy/dotfiles-manager/backups/` before every save (retaining up to 20 per config). Open the Backups drawer to inspect history or revert with one click.
+- **Built-in Reload, Editor & Git Workflow** — Click to run an app's reload command, jump straight to `omarchy-launch-editor`, or commit the edited file. Repository-wide commits prompt for confirmation first.
 - **Raw Escape Hatch (`{ }`)** — Inspect and edit every parsed key in a file—or add new keys—whenever you want to go beyond curated presets.
-- **Keyboard-First & Zero Idle Overhead** — Built on Omarchy's `KeyboardPanel` with vim-friendly navigation, serialized Python stdlib engine calls, and zero background daemons or idle timers.
+- **Point-and-Click & Zero Idle Overhead** — Designed for effortless mouse interaction from the Omarchy bar (click toggles, drag sliders, pick screen edges and material swatches, right-click to open raw configs) with serialized Python stdlib engine calls and zero background daemons or idle timers.
 
 ---
 
@@ -66,7 +66,7 @@
 
 ### Custom Dotfiles & Formats
 
-Register any additional config via `+` / `a` in the panel or via `~/.config/omarchy/dotfiles-manager.json`. Supported formats: `auto`, `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, and `jsonc`. Custom visual schemas live in `~/.config/omarchy/dotfiles-schemas.json` — see [docs/CUSTOM_SCHEMAS.md](docs/CUSTOM_SCHEMAS.md).
+Register any additional config via the **`+`** button in the panel or via `~/.config/omarchy/dotfiles-manager.json`. Supported formats: `auto`, `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, and `jsonc`. Custom visual schemas live in `~/.config/omarchy/dotfiles-schemas.json` — see [docs/CUSTOM_SCHEMAS.md](docs/CUSTOM_SCHEMAS.md).
 
 ---
 
@@ -101,23 +101,17 @@ bindd = SUPER SHIFT, D, Dotfiles settings, exec, omarchy-shell mtd3v.dotfiles to
 
 ---
 
-## Keyboard Shortcuts
+## Using Omadots
 
-| Context | Key | Action |
-|---|---|---|
-| **Library** | `↑`/`↓` or `k`/`j` | Move selection cursor |
-| **Library** | `Enter` / `→` / `l` | Open selected app settings |
-| **Library** | `/` | Filter apps by name, path, category, or format |
-| **Library** | `a` | Register a new dotfile |
-| **Library** | `r` | Refresh app list & git status |
-| **Settings** | `←` / `h` / `Esc` | Close drawer or return to library |
-| **Settings** | `/` | Filter settings by label, key, section, or value |
-| **Settings** | `r` | Run reload command |
-| **Settings** | `o` | Open raw file in `omarchy-launch-editor` |
-| **Settings** | `b` | Open backups & restore drawer |
-| **Settings** | `g` | Open Git status & commit drawer |
+Omadots is designed as a direct-manipulation, mouse-driven settings panel right in your Omarchy bar:
 
-> **Tip:** Right-clicking the Omadots icon on the bar opens the current config file (or registry JSON) directly in `omarchy-launch-editor`.
+- **Left-click the bar icon** — Open or close the Omadots settings panel.
+- **Right-click the bar icon** — Jump straight into the current config file (or your registry JSON) in `omarchy-launch-editor`.
+- **Browse & click any app** — Installed tools are grouped by category with branded tiles and live search filtering.
+- **Click, drag & toggle** — Adjust gaps, fonts, bar/dock positions, shelf materials, and switches directly with instant atomic saves and toast confirmations.
+- **One-click toolbar actions** — Reload the app, open the raw file, browse/restore backups, commit changes to Git, or toggle Raw Mode (`{ }`) directly from the header toolbar.
+
+*(Optional keyboard shortcuts are also supported—see the [User Guide](docs/USER_GUIDE.md#optional-keyboard-shortcuts) for the full list.)*
 
 ---
 

@@ -1,6 +1,6 @@
 # Omadots User Guide
 
-**Omadots** (`mtd3v.dotfiles`) brings a native, keyboard-driven settings panel directly to your [Omarchy](https://omarchy.org) status bar so you can configure Omarchy Shell, Hyprland, terminals, editors, and any custom dotfile without breaking comments, includes, or file formatting.
+**Omadots** (`mtd3v.dotfiles`) brings a native, mouse-driven visual settings panel directly to your [Omarchy](https://omarchy.org) status bar so you can configure Omarchy Shell, Hyprland, terminals, editors, and any custom dotfile with point-and-click controls—without breaking comments, includes, or file formatting.
 
 ---
 
@@ -33,22 +33,26 @@ bindd = SUPER SHIFT, D, Dotfiles settings, exec, omarchy-shell mtd3v.dotfiles to
 
 ---
 
-## 2. Navigating the Panel
+## 2. Using the Panel
 
-Clicking the tuner icon in the Omarchy bar—or invoking `omarchy-shell mtd3v.dotfiles toggle`—opens the **Apps Library** view.
+Left-clicking the tuner icon in the Omarchy bar opens the **Apps Library** view.
 
 - **Installed-only discovery**: Built-in presets appear automatically only when the corresponding tool or config is present on your machine, keeping the list clean and relevant.
+- **Point-and-click browsing**: Scroll through categorized app cards, filter with the search box, and click any app to open its visual settings.
+- **Header toolbar actions**: Inside any app view, click toolbar icons to go back, reload the app, open the raw file in your editor, inspect/restore backups, view Git status and commit, or toggle Raw Mode (`{ }`).
 - **Right-click quick action**: Right-clicking the bar button opens the currently viewed config file (or the registry file `~/.config/omarchy/dotfiles-manager.json` if in the list view) directly in `omarchy-launch-editor`.
 - **Dirty git indicator**: When any tracked dotfile has uncommitted changes, the bar widget lights up as active and displays the dirty count in its tooltip and hero header.
 
-### Keyboard Shortcuts
+### Optional Keyboard Shortcuts
+
+While Omadots is built for mouse interaction, optional keyboard shortcuts are also available when the panel is focused:
 
 #### Apps Library View
 | Key | Action |
 |---|---|
-| `↑` / `↓` or `k` / `j` | Move selection cursor |
+| `↑` / `↓` or `k` / `j` | Move selection |
 | `Enter` / `→` / `l` | Open the selected app's settings |
-| `/` | Focus search & filter apps by name, category, path, or format |
+| `/` | Focus search & filter apps |
 | `a` | Toggle the **Register dotfile** drawer |
 | `r` | Refresh app discovery and git status |
 | `Tab` / `Shift+Tab` | Switch between adjacent Omarchy bar panels |
@@ -58,7 +62,7 @@ Clicking the tuner icon in the Omarchy bar—or invoking `omarchy-shell mtd3v.do
 | Key | Action |
 |---|---|
 | `←` / `h` / `Esc` | Close open drawer or return to Apps Library |
-| `/` | Filter settings by label, key name, section, description, or current value |
+| `/` | Filter settings |
 | `r` | Run the app's reload command (e.g. `hyprctl reload`) |
 | `o` | Open the raw config file in `omarchy-launch-editor` |
 | `b` | Toggle the **Backups & restore** drawer |
@@ -93,7 +97,7 @@ Before Omadots modifies any existing file, it automatically writes a timestamped
 ```
 
 - Up to **20** snapshots are retained per config (oldest are pruned automatically).
-- Press `b` (or click the backup button) inside any app view to inspect timestamped snapshots and restore any previous version with a single click—or use **Revert latest** to undo your most recent change immediately.
+- Click the **Backups** button in the header toolbar inside any app view to inspect timestamped snapshots and restore any previous version with a single click—or use **Revert latest** to undo your most recent change immediately.
 - All file writes use atomic temp-file replacement (`os.replace`) in the target directory so a crash or power loss never leaves a half-written dotfile.
 
 ---
@@ -102,7 +106,7 @@ Before Omadots modifies any existing file, it automatically writes a timestamped
 
 If a dotfile lives inside a Git repository (such as a Stow, Chezmoi, or bare dotfiles repo):
 
-1. Press `g` in the app's settings view to open the **Git status & commit** drawer.
+1. Click the **Git** button in the app's settings toolbar to open the **Git status & commit** drawer.
 2. View the current branch, clean/dirty status, and changed file count.
 3. Enter a commit message (pre-populated with `Update <App> config`).
 4. Choose **Commit file** to stage and commit *only* that config file, or **Commit all** (which prompts for an explicit second confirmation before staging the entire repository).
@@ -115,13 +119,13 @@ Built-in presets open in **Curated Mode**, surfacing only well-typed user settin
 
 Clicking the `{ }` toggle switches to **Raw Mode**, exposing every parsed key in the file—and letting you add arbitrary keys with `+`.
 
-> **Caution:** Raw mode is an escape hatch. Editing complex non-curated structures (includes, multi-line arrays, keybinds, or git credential helpers) can alter lines that were not designed for flat key-value editing. Automatic backups are still created before every save so you can always revert via `b`.
+> **Caution:** Raw mode is an escape hatch. Editing complex non-curated structures (includes, multi-line arrays, keybinds, or git credential helpers) can alter lines that were not designed for flat key-value editing. Automatic backups are still created before every save so you can always revert from the **Backups** drawer.
 
 ---
 
 ## 7. Registering Custom Dotfiles
 
-Press `a` (or click `+`) in the Apps Library view to register any config file on your machine:
+Click **`+`** in the Apps Library header to register any config file on your machine:
 
 1. **Path**: e.g. `~/.config/myapp/config.toml`
 2. **Display name** *(optional)*: defaults to the file or parent folder name

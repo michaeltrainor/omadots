@@ -81,7 +81,7 @@ Omadots works out of the box for 13 curated Omarchy and desktop apps, and can be
 | `iconCandidates` | `string[]` | No | Ordered list of absolute image paths or filenames inside `assets/icons/`. |
 | `path` | `string` | Yes | Target config file path (supports `~` and environment variables). |
 | `format` | `string` | No | Parser/writer format (defaults to `"auto"`). |
-| `reload` | `string` | No | Shell command executed when pressing `r` or clicking Reload. |
+| `reload` | `string` | No | Shell command executed when clicking Reload in the toolbar. |
 | `curatedOnly` | `bool` | No | When `true`, hides uncurated keys until the user toggles Raw Mode (`{ }`). |
 | `apply` | `object` | No | Map of `key -> [command, arg, ...]` to apply specific keys via a CLI command instead of direct file writes. |
 | `schema` | `object` | No | Map of `config_key -> field_definition` (merged with `schemas[id]` and `dotfiles-schemas.json`). |
