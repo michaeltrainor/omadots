@@ -87,6 +87,20 @@ CursorSurface {
     root.valueCommitted(root.itemKey, Model.formatNumericValue(next, itemType), root.itemType, root.itemOccurrence)
   }
 
+  // PanelSlider commits a new value on every wheel notch. Scrolling the
+  // panel while the pointer rests on a slider must move the list instead.
+  function scrollEnclosingList(event) {
+    var item = root.parent
+    while (item) {
+      if (item instanceof Flickable) {
+        Commons.Util.wheelScroll(item, event, Style.spacing.popupRowHeight * 3)
+        return
+      }
+      item = item.parent
+    }
+    event.accepted = true
+  }
+
   function activateFromKeyboard() {
     if (showToggle) {
       var nextVal = !(itemData && itemData.value === true)
@@ -239,21 +253,38 @@ CursorSurface {
         onClicked: root.nudgeNumeric(-root.numericStep)
       }
 
-      PanelSlider {
+      Item {
         Layout.fillWidth: true
-        bar: root.bar
-        fillColor: root.brandAccent
-        knobColor: root.brandAccent
-        value: Number(root.itemData && root.itemData.value || 0)
-        minimum: root.useSlider ? Number(root.itemData.min) : 0
-        maximum: root.useSlider ? Number(root.itemData.max) : 100
-        step: root.numericStep
-        integer: root.itemType === "int"
-        onMoved: function(v) { root.liveNumeric = v }
-        onReleased: function(v) {
-          var finalVal = root.itemType === "int" ? Math.round(v) : (Math.round(v * 1000) / 1000)
-          root.liveNumeric = finalVal
-          root.valueCommitted(root.itemKey, Model.formatNumericValue(finalVal, root.itemType), root.itemType, root.itemOccurrence)
+        implicitHeight: slider.implicitHeight
+
+        PanelSlider {
+          id: slider
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          bar: root.bar
+          fillColor: root.brandAccent
+          knobColor: root.brandAccent
+          value: Number(root.itemData && root.itemData.value || 0)
+          minimum: root.useSlider ? Number(root.itemData.min) : 0
+          maximum: root.useSlider ? Number(root.itemData.max) : 100
+          step: root.numericStep
+          integer: root.itemType === "int"
+          onMoved: function(v) { root.liveNumeric = v }
+          onReleased: function(v) {
+            var finalVal = root.itemType === "int" ? Math.round(v) : (Math.round(v * 1000) / 1000)
+            root.liveNumeric = finalVal
+            root.valueCommitted(root.itemKey, Model.formatNumericValue(finalVal, root.itemType), root.itemType, root.itemOccurrence)
+          }
+        }
+
+        // Above the slider so the wheel never reaches it. No buttons, so a
+        // press and drag still move the knob.
+        MouseArea {
+          anchors.fill: parent
+          z: 1
+          acceptedButtons: Qt.NoButton
+          onWheel: function(wheel) { root.scrollEnclosingList(wheel) }
         }
       }
 

@@ -20,6 +20,8 @@ flowchart LR
     Engine --> Backups["Atomic Writes & Backups\n(~/.local/state/omarchy/dotfiles-manager/backups)"]
     Engine --> OmarchyCLI["Native Omarchy CLI\n(omarchy bar / omarchy dock)"]
     Engine --> GitCLI["Git CLI\n(status / add / commit)"]
+    Panel -->|On-demand discovery / analyze| AgentCLI["Omarchy Agent\n(omarchy agent prompt + SKILL.md)"]
+    AgentCLI -->|Writes & validates| Registry
 ```
 
 ---

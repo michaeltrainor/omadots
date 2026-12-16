@@ -363,6 +363,39 @@ console.log('OK');
         self.assertIn("set -sg escape-time 20\n", updated)
         self.assertIn('set -ag terminal-overrides ",*:RGB"', updated)
 
+    def test_curated_numbers_match_app_types(self) -> None:
+        # Ratios and opacities are floats. Counts, pixels, points, and
+        # milliseconds are ints, including terminal and editor font sizes.
+        floats = {
+            ("hyprland-look", "decoration.dim_strength"),
+            ("hyprland-look", "scrolling.column_width"),
+            ("hyprland-input", "input.sensitivity"),
+            ("hyprland-input", "input.touchpad.scroll_factor"),
+            ("ghostty", "mouse-scroll-multiplier"),
+            ("foot", "scrollback.multiplier"),
+            ("alacritty", "window.opacity"),
+            ("kitty", "background_opacity"),
+        }
+        seen_floats = set()
+        for preset in eng.BUILTIN_PRESETS:
+            schema = preset["schema"]
+            for key, meta in schema.items():
+                kind = meta.get("type")
+                if kind not in ("int", "float"):
+                    continue
+                ident = (preset["id"], key)
+                if ident in floats:
+                    seen_floats.add(ident)
+                    self.assertEqual(kind, "float", ident)
+                else:
+                    self.assertEqual(kind, "int", ident)
+                    step = meta.get("step", 1)
+                    self.assertEqual(step, int(step), ident)
+        self.assertEqual(seen_floats, floats)
+        for app, key in (("ghostty", "font-size"), ("alacritty", "font.size"), ("kitty", "font_size"), ("zed", "buffer_font_size"), ("zed", "ui_font_size")):
+            preset = next(item for item in eng.BUILTIN_PRESETS if item["id"] == app)
+            self.assertEqual(preset["schema"][key]["type"], "int")
+
     def test_shell_and_hypr_defaults_match_omarchy(self) -> None:
         shell = next(preset for preset in eng.BUILTIN_PRESETS if preset["id"] == "omarchy-shell")
         background = [opt["value"] for opt in shell["schema"]["bar.background"]["options"]]
@@ -429,6 +462,134 @@ console.log('OK');
         self.assertTrue(two["tracked"])
         self.assertEqual(one["repoRoot"], two["repoRoot"])
         self.assertEqual(len(calls), 1)
+
+    def test_discover_finds_safe_configs_and_skips_secrets_and_registered(self) -> None:
+        cfg_root = self.root / "mock-config"
+        (cfg_root / "yazi").mkdir(parents=True)
+        (cfg_root / "yazi" / "yazi.toml").write_text("[mgr]\nshow_hidden = true\nratio = [1, 4, 3]\n", encoding="utf-8")
+        (cfg_root / "mako").mkdir(parents=True)
+        (cfg_root / "mako" / "config").write_text("font=monospace 10\ndefault-timeout=5000\n", encoding="utf-8")
+        # Sensitive / secret / noise / binary files must never be discovered
+        (cfg_root / "gh").mkdir(parents=True)
+        (cfg_root / "gh" / "config.yml").write_text("git_protocol: ssh\n", encoding="utf-8")
+        (cfg_root / "ssh").mkdir(parents=True)
+        (cfg_root / "ssh" / "config").write_text("Host foo\n", encoding="utf-8")
+        (cfg_root / "myapp").mkdir(parents=True)
+        (cfg_root / "myapp" / "auth-token.json").write_text('{"token": "secret"}\n', encoding="utf-8")
+        (cfg_root / "myapp" / "broken.conf").write_bytes(b"\x00\x01\x02binary")
+        # Already registered file should be excluded from discovery
+        (cfg_root / "already").mkdir(parents=True)
+        reg_file = cfg_root / "already" / "already.toml"
+        reg_file.write_text("enabled = true\n", encoding="utf-8")
+        eng.cmd_add(eng.build_parser().parse_args(["add", "--path", str(reg_file), "--name", "Already"]))
+
+        res = eng.cmd_discover(eng.build_parser().parse_args(["discover", "--root", str(cfg_root)]))
+        self.assertTrue(res["ok"])
+        paths = {Path(c["path"]).resolve() for c in res["candidates"]}
+        self.assertIn((cfg_root / "yazi" / "yazi.toml").resolve(), paths)
+        self.assertIn((cfg_root / "mako" / "config").resolve(), paths)
+        self.assertNotIn(reg_file.resolve(), paths)
+        self.assertNotIn((cfg_root / "gh" / "config.yml").resolve(), paths)
+        self.assertNotIn((cfg_root / "ssh" / "config").resolve(), paths)
+        self.assertNotIn((cfg_root / "myapp" / "auth-token.json").resolve(), paths)
+        self.assertNotIn((cfg_root / "myapp" / "broken.conf").resolve(), paths)
+
+    def test_validate_accepts_valid_schemas_and_catches_errors(self) -> None:
+        app_cfg = self.root / "yazi.toml"
+        app_cfg.write_text("[mgr]\nshow_hidden = true\n", encoding="utf-8")
+        eng.save_registry({
+            "configs": [
+                {
+                    "id": "yazi",
+                    "name": "Yazi",
+                    "category": "Tools",
+                    "brandColor": "#F59E0B",
+                    "path": str(app_cfg),
+                    "format": "toml",
+                    "curatedOnly": True,
+                }
+            ],
+            "hiddenPresets": [],
+            "schemas": {},
+        })
+        eng.schemas_path().write_text(json.dumps({
+            "yazi": {
+                "mgr.show_hidden": {
+                    "label": "Show Hidden Files",
+                    "section": "Manager",
+                    "type": "bool",
+                    "default": False,
+                },
+                "mgr.sort_by": {
+                    "label": "Sort Order",
+                    "section": "Manager",
+                    "type": "select",
+                    "control": "segmented",
+                    "options": [
+                        {"value": "natural", "label": "Natural"},
+                        {"value": "mtime", "label": "Modified"},
+                    ],
+                },
+            }
+        }), encoding="utf-8")
+
+        ok_res = eng.cmd_validate(eng.build_parser().parse_args(["validate", "--id", "yazi", "--dry-run"]))
+        self.assertTrue(ok_res["ok"])
+        self.assertTrue(ok_res["valid"])
+        self.assertEqual(ok_res["errors"], [])
+        self.assertEqual(ok_res["summary"]["dryRun"]["visibleCount"], 2)
+
+        # Now write an invalid registry + schema and verify errors + non-zero exit
+        eng.save_registry({
+            "configs": [
+                {
+                    "id": "bad",
+                    "path": "~/.ssh/config",
+                    "format": "bogus",
+                    "brandColor": "not-a-hex",
+                }
+            ],
+            "hiddenPresets": [],
+            "schemas": {
+                "bad": {
+                    "a": {"type": "int", "min": 10, "max": 5, "step": 0},
+                    "b": {"type": "select", "control": "invalid-ctrl", "defaultSource": "custom"},
+                }
+            },
+        })
+        bad_res = eng.cmd_validate(eng.build_parser().parse_args(["validate", "--id", "bad"]))
+        self.assertFalse(bad_res["ok"])
+        self.assertFalse(bad_res["valid"])
+        joined = "\n".join(bad_res["errors"])
+        self.assertIn("sensitive/secret path", joined)
+        self.assertIn("invalid format", joined)
+        self.assertIn("invalid hex brandColor", joined)
+        self.assertIn("greater than min", joined)
+        self.assertIn("step must be a positive number", joined)
+        self.assertIn("invalid control", joined)
+        self.assertIn("requires a non-empty 'options' list", joined)
+        self.assertIn("invalid defaultSource", joined)
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(eng.main(["validate", "--id", "bad"]), 1)
+
+    def test_agent_prompt_discover_and_analyze_modes(self) -> None:
+        cfg = self.root / "starship.toml"
+        cfg.write_text("add_newline = false\n", encoding="utf-8")
+
+        disc = eng.cmd_agent_prompt(eng.build_parser().parse_args(["agent-prompt", "--mode", "discover"]))
+        self.assertTrue(disc["ok"])
+        self.assertEqual(disc["command"][:3], ["omarchy", "agent", "prompt"])
+        self.assertIn("SKILL.md", disc["prompt"])
+        self.assertIn("validate --dry-run", disc["prompt"])
+
+        ana = eng.cmd_agent_prompt(eng.build_parser().parse_args(["agent-prompt", "--mode", "analyze", "--path", str(cfg)]))
+        self.assertTrue(ana["ok"])
+        self.assertEqual(ana["mode"], "analyze")
+        self.assertIn("starship.toml", ana["prompt"])
+
+        with self.assertRaises(ValueError):
+            eng.cmd_agent_prompt(eng.build_parser().parse_args(["agent-prompt", "--mode", "analyze", "--path", "~/.ssh/config"]))
 
 
 if __name__ == "__main__":

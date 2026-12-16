@@ -333,7 +333,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "schema": {
             "font-family": {"label": "Font Family", "section": "Font", "type": "string", "description": "Primary monospace typeface"},
             "font-style": {"label": "Font Style", "section": "Font", "type": "select", "options": ["Regular", "Medium", "Light", "Bold"]},
-            "font-size": {"label": "Font Size", "section": "Font", "type": "float", "min": 6, "max": 36, "step": 0.5},
+            "font-size": {"label": "Font Size", "section": "Font", "type": "int", "min": 6, "max": 36, "step": 1},
             "window-theme": {"label": "Window Theme", "section": "Window", "type": "select", "options": ["auto", "system", "light", "dark", "ghostty"]},
             "window-padding-x": {"label": "Horizontal Padding", "section": "Window", "type": "int", "min": 0, "max": 48, "step": 1},
             "window-padding-y": {"label": "Vertical Padding", "section": "Window", "type": "int", "min": 0, "max": 48, "step": 1},
@@ -384,7 +384,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "schema": {
             "font.normal.family": {"label": "Font Family", "section": "Font", "type": "string"},
             "font.normal.style": {"label": "Font Style", "section": "Font", "type": "string"},
-            "font.size": {"label": "Font Size", "section": "Font", "type": "float", "min": 6, "max": 36, "step": 0.5},
+            "font.size": {"label": "Font Size", "section": "Font", "type": "int", "min": 6, "max": 36, "step": 1},
             "window.padding.x": {"label": "Horizontal Padding", "section": "Window", "type": "int", "min": 0, "max": 48, "step": 1},
             "window.padding.y": {"label": "Vertical Padding", "section": "Window", "type": "int", "min": 0, "max": 48, "step": 1},
             "window.decorations": {"label": "Decorations", "section": "Window", "type": "select", "options": ["Full", "None", "Transparent", "Buttonless"]},
@@ -407,7 +407,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "curatedOnly": True,
         "schema": {
             "font_family": {"label": "Font Family", "section": "Font", "type": "string", "default": "JetBrainsMono Nerd Font"},
-            "font_size": {"label": "Font Size", "section": "Font", "type": "float", "min": 6, "max": 36, "step": 0.5},
+            "font_size": {"label": "Font Size", "section": "Font", "type": "int", "min": 6, "max": 36, "step": 1},
             "window_padding_width": {"label": "Window Padding", "section": "Window", "type": "int", "min": 0, "max": 48, "step": 1, "default": 14},
             "background_opacity": {"label": "Opacity", "section": "Window", "type": "float", "min": 0.2, "max": 1.0, "step": 0.05, "default": 1.0},
             "enable_audio_bell": {"label": "Audio Bell", "section": "Behavior", "type": "bool", "default": False},
@@ -2642,6 +2642,437 @@ def cmd_init_registry(_args: argparse.Namespace) -> dict[str, Any]:
     return {"ok": True, "registryPath": str(p)}
 
 
+# ---------------------------------------------------------------------------
+# Local dotfile discovery, schema validation & Omarchy agent prompt builder
+# ---------------------------------------------------------------------------
+
+VALID_FIELD_TYPES = {"string", "bool", "int", "float", "select"}
+VALID_CONTROL_KINDS = {"", "position", "swatch", "segmented", "toggle", "slider", "dropdown", "text"}
+HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+
+DISCOVERY_BLOCKED_DIRS = {
+    "ssh", ".ssh", "gnupg", ".gnupg", "aws", ".aws", "kube", ".kube", "gh",
+    "gcloud", "1password", "bitwarden", "keepass", "keepassxc", "keyring", "keyrings",
+    "chromium", "google-chrome", "brave", "bravesoftware", "vivaldi", "firefox", "mozilla",
+    "discord", "slack", "spotify", "element", "signal", "telegram",
+    "pulse", "pipewire", "systemd", "dconf", "ibus", "fcitx", "fcitx5",
+    "gtk-2.0", "gtk-3.0", "gtk-4.0", "qt5ct", "qt6ct", "autostart", "menus", "applications",
+    "omarchy", "hypr", "cache", "caches", "logs", "log", "state", "sessions", "backups",
+    "trash", "node_modules", ".git", "__pycache__", "venv", ".venv",
+    "antigravity", "claude", "codex", "cursor", "opencode", "copilot", "gemini", "code",
+}
+
+SENSITIVE_DIR_NAMES = {
+    "ssh", ".ssh", "gnupg", ".gnupg", "aws", ".aws", "kube", ".kube",
+    "gh", "gcloud", "1password", "bitwarden", "keepass", "keepassxc", "keyring", "keyrings",
+}
+
+SENSITIVE_NAME_TOKENS = (
+    "secret", "token", "auth", "cred", "password", "passwd", "cookie",
+    "oauth", "netrc", "private", "id_rsa", "id_ed25519", "keyring", "vault",
+)
+
+DISCOVERY_NOISE_TOKENS = (
+    "history", "cache", "state", "session", "lock", "socket", "backup",
+    "sqlite", "journal", "recent", "mimeapps", "user-dirs", "known_hosts",
+    "hosts.yml", "hosts.yaml", "cookies", "bookmarks",
+)
+
+DISCOVERY_ALLOWED_EXTS = {".toml", ".ini", ".conf", ".cfg", ".json", ".jsonc"}
+DISCOVERY_ALLOWED_NAMES = {"config", "settings", "prefs", "rc", ".tmux.conf", ".gitconfig"}
+
+SKILL_PATH = PLUGIN_DIR / "skills" / "omadots-discover" / "SKILL.md"
+
+
+def is_sensitive_path(path: Path) -> bool:
+    """Return True if the path looks like a credential, token, or secret file."""
+    lower_parts = [part.lower() for part in path.parts]
+    for part in lower_parts[:-1]:
+        if part in SENSITIVE_DIR_NAMES:
+            return True
+    name_low = path.name.lower()
+    if name_low == ".env" or name_low.startswith(".env.") or name_low.endswith(".pem") or name_low.endswith(".key"):
+        return True
+    return any(tok in name_low for tok in SENSITIVE_NAME_TOKENS)
+
+
+def _is_discovery_noise(path: Path) -> bool:
+    name_low = path.name.lower()
+    if any(tok in name_low for tok in DISCOVERY_NOISE_TOKENS):
+        return True
+    if name_low.endswith((".bak", ".tmp", ".swp", ".log", ".db", ".pid", ".lock", ".old")):
+        return True
+    return False
+
+
+def _candidate_display_name(path: Path, config_root: Path) -> str:
+    try:
+        rel = path.relative_to(config_root)
+        parts = rel.parts
+    except ValueError:
+        parts = (path.name,)
+    if len(parts) >= 2:
+        app = parts[0]
+        stem = path.stem.lower()
+        if stem in ("config", "settings", "prefs", app.lower()):
+            return humanize_key(app)
+        return f"{humanize_key(app)} ({path.name})"
+    return humanize_key(path.stem.lstrip(".") or path.name.lstrip("."))
+
+
+def discover_candidates(root_dir: Path | None = None, limit: int = 30) -> list[dict[str, Any]]:
+    """Scan local config directory for safe, parseable, unregistered dotfiles."""
+    cfg_root = root_dir if root_dir is not None else config_dir()
+    catalog = build_catalog()
+    reg = load_registry()
+    known_paths: set[str] = set()
+    known_ids: set[str] = set(str(x) for x in reg["hiddenPresets"])
+    for item in catalog:
+        known_ids.add(str(item["id"]))
+        try:
+            known_paths.add(str(Path(item["path"]).resolve()))
+        except OSError:
+            known_paths.add(str(item["path"]))
+    for preset in BUILTIN_PRESETS:
+        if preset["id"] in known_ids:
+            try:
+                known_paths.add(str(expand_path(preset["path"]).resolve()))
+            except OSError:
+                pass
+
+    candidate_files: list[tuple[Path, str]] = []
+    if cfg_root.is_dir():
+        try:
+            top_entries = sorted(cfg_root.iterdir(), key=lambda x: x.name.lower())
+        except OSError:
+            top_entries = []
+        for entry in top_entries:
+            name_low = entry.name.lower()
+            if name_low.startswith("."):
+                continue
+            if entry.is_file():
+                if entry.suffix.lower() in DISCOVERY_ALLOWED_EXTS or name_low in DISCOVERY_ALLOWED_NAMES:
+                    candidate_files.append((entry, entry.stem.lower()))
+            elif entry.is_dir():
+                if name_low in DISCOVERY_BLOCKED_DIRS or name_low in SENSITIVE_DIR_NAMES:
+                    continue
+                try:
+                    sub_entries = sorted(entry.iterdir(), key=lambda x: x.name.lower())
+                except OSError:
+                    continue
+                for sub in sub_entries:
+                    if not sub.is_file():
+                        continue
+                    sub_low = sub.name.lower()
+                    if sub.suffix.lower() in DISCOVERY_ALLOWED_EXTS or sub_low in DISCOVERY_ALLOWED_NAMES:
+                        candidate_files.append((sub, name_low))
+
+    results: list[dict[str, Any]] = []
+    seen_resolved: set[str] = set()
+
+    for path, app_hint in candidate_files:
+        if is_sensitive_path(path) or _is_discovery_noise(path):
+            continue
+        try:
+            resolved = str(path.resolve())
+            st = path.stat()
+        except OSError:
+            continue
+        if resolved in known_paths or resolved in seen_resolved:
+            continue
+        if st.st_size <= 0 or st.st_size > MAX_FILE_BYTES:
+            continue
+        seen_resolved.add(resolved)
+
+        try:
+            raw_bytes = path.read_bytes()
+        except OSError:
+            continue
+        if b"\x00" in raw_bytes[:2048]:
+            continue
+        text = raw_bytes.decode("utf-8", errors="replace")
+        fmt = detect_format(path, text, "auto")
+        parsed = parse_config_text(text, fmt)
+        if not parsed:
+            continue
+
+        display_name = _candidate_display_name(path, cfg_root)
+        cid = sanitize_id(app_hint if path.stem.lower() in ("config", "settings", "prefs", app_hint) else f"{app_hint}-{path.stem}")
+        has_bin = bool(app_hint and shutil.which(app_hint) is not None)
+        results.append({
+            "id": cid,
+            "name": display_name,
+            "app": app_hint,
+            "path": str(path),
+            "displayPath": shorten_home(str(path)),
+            "format": fmt,
+            "settingCount": len(parsed),
+            "hasBinary": has_bin,
+        })
+
+    results.sort(key=lambda r: (not r["hasBinary"], -min(r["settingCount"], 50), r["name"].lower()))
+    return results[: max(1, min(limit, 100))]
+
+
+def cmd_discover(args: argparse.Namespace) -> dict[str, Any]:
+    root_arg = getattr(args, "root", "") or ""
+    root_dir = expand_path(root_arg) if root_arg else None
+    limit = int(getattr(args, "limit", 30) or 30)
+    candidates = discover_candidates(root_dir=root_dir, limit=limit)
+    return {
+        "ok": True,
+        "candidates": candidates,
+        "count": len(candidates),
+        "agentAvailable": shutil.which("omarchy") is not None,
+    }
+
+
+def _validate_schema_dict(schema_map: Any, scope_label: str, errors: list[str], warnings: list[str]) -> int:
+    if not isinstance(schema_map, dict):
+        errors.append(f"{scope_label}: schema must be a JSON object")
+        return 0
+    checked = 0
+    for key, spec in schema_map.items():
+        if not isinstance(key, str) or not key.strip():
+            errors.append(f"{scope_label}: empty schema key")
+            continue
+        if not isinstance(spec, dict):
+            errors.append(f"{scope_label}.{key}: field definition must be an object")
+            continue
+        checked += 1
+        ftype = str(spec.get("type") or "string")
+        if ftype not in VALID_FIELD_TYPES:
+            errors.append(f"{scope_label}.{key}: invalid type '{ftype}'")
+        control = str(spec.get("control") or "")
+        if control not in VALID_CONTROL_KINDS:
+            errors.append(f"{scope_label}.{key}: invalid control '{control}'")
+        if "min" in spec or "max" in spec:
+            lo = spec.get("min")
+            hi = spec.get("max")
+            if lo is not None and not isinstance(lo, (int, float)):
+                errors.append(f"{scope_label}.{key}: min must be numeric")
+            if hi is not None and not isinstance(hi, (int, float)):
+                errors.append(f"{scope_label}.{key}: max must be numeric")
+            if isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and hi <= lo:
+                errors.append(f"{scope_label}.{key}: max ({hi}) must be greater than min ({lo})")
+        if "step" in spec:
+            step = spec.get("step")
+            if not isinstance(step, (int, float)) or step <= 0:
+                errors.append(f"{scope_label}.{key}: step must be a positive number")
+        needs_opts = ftype == "select" or control in ("position", "swatch", "segmented", "dropdown")
+        if needs_opts:
+            opts = spec.get("options")
+            if not isinstance(opts, list) or len(opts) == 0:
+                errors.append(f"{scope_label}.{key}: requires a non-empty 'options' list")
+        default_source = str(spec.get("defaultSource") or "")
+        if default_source not in ("", "omarchy"):
+            errors.append(f"{scope_label}.{key}: invalid defaultSource '{default_source}' (expected 'omarchy' or omitted)")
+        if not spec.get("label"):
+            warnings.append(f"{scope_label}.{key}: missing human-readable 'label'")
+    return checked
+
+
+def cmd_validate(args: argparse.Namespace) -> dict[str, Any]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    target_id = sanitize_id(args.id) if getattr(args, "id", "") else ""
+    dry_run = bool(getattr(args, "dry_run", False))
+
+    reg_file = registry_path()
+    sch_file = schemas_path()
+    reg_raw: dict[str, Any] = {}
+    sch_raw: dict[str, Any] = {}
+
+    if reg_file.is_file():
+        try:
+            loaded = json.loads(reg_file.read_text(encoding="utf-8"))
+            if not isinstance(loaded, dict):
+                errors.append(f"{reg_file}: root must be a JSON object")
+            else:
+                reg_raw = loaded
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"{reg_file}: invalid JSON ({exc})")
+
+    if sch_file.is_file():
+        try:
+            loaded = json.loads(sch_file.read_text(encoding="utf-8"))
+            if not isinstance(loaded, dict):
+                errors.append(f"{sch_file}: root must be a JSON object")
+            else:
+                sch_raw = loaded
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"{sch_file}: invalid JSON ({exc})")
+
+    configs_checked = 0
+    fields_checked = 0
+
+    configs_list = reg_raw.get("configs", [])
+    if "configs" in reg_raw and not isinstance(configs_list, list):
+        errors.append("registry.configs must be a list")
+        configs_list = []
+
+    for idx, entry in enumerate(configs_list):
+        if not isinstance(entry, dict):
+            errors.append(f"registry.configs[{idx}]: must be an object")
+            continue
+        cid = sanitize_id(str(entry.get("id") or ""))
+        if target_id and cid != target_id:
+            continue
+        configs_checked += 1
+        raw_p = str(entry.get("path") or "").strip()
+        if not raw_p:
+            errors.append(f"registry.configs[{idx}] ({cid}): missing 'path'")
+        else:
+            ep = expand_path(raw_p)
+            if is_sensitive_path(ep):
+                errors.append(f"registry.configs[{idx}] ({cid}): refused sensitive/secret path '{raw_p}'")
+            elif not ep.is_file():
+                warnings.append(f"registry.configs[{idx}] ({cid}): file does not exist yet at '{raw_p}'")
+        fmt = str(entry.get("format") or "auto")
+        if fmt not in VALID_FORMATS:
+            errors.append(f"registry.configs[{idx}] ({cid}): invalid format '{fmt}'")
+        color = str(entry.get("brandColor") or "").strip()
+        if color and not HEX_COLOR_RE.match(color):
+            errors.append(f"registry.configs[{idx}] ({cid}): invalid hex brandColor '{color}'")
+        cat = str(entry.get("category") or "")
+        if cat and cat not in CATEGORY_ORDER:
+            warnings.append(f"registry.configs[{idx}] ({cid}): unknown category '{cat}' (expected one of {', '.join(CATEGORY_ORDER)})")
+        if "apply" in entry:
+            ap = entry["apply"]
+            if not isinstance(ap, dict) or any(not isinstance(v, list) or not v for v in ap.values()):
+                errors.append(f"registry.configs[{idx}] ({cid}): 'apply' must map keys to non-empty command lists")
+        if "schema" in entry:
+            fields_checked += _validate_schema_dict(entry["schema"], f"registry.configs[{cid}].schema", errors, warnings)
+
+    if "schemas" in reg_raw:
+        if not isinstance(reg_raw["schemas"], dict):
+            errors.append("registry.schemas must be an object")
+        else:
+            for cid, smap in reg_raw["schemas"].items():
+                if target_id and sanitize_id(str(cid)) != target_id:
+                    continue
+                fields_checked += _validate_schema_dict(smap, f"registry.schemas[{cid}]", errors, warnings)
+
+    for cid, smap in sch_raw.items():
+        if target_id and sanitize_id(str(cid)) != target_id:
+            continue
+        fields_checked += _validate_schema_dict(smap, f"externalSchemas[{cid}]", errors, warnings)
+
+    dry_run_summary: dict[str, Any] | None = None
+    if dry_run:
+        if not target_id:
+            errors.append("--dry-run requires --id <config-id>")
+        else:
+            try:
+                entry = resolve_config(target_id, "")
+                p = Path(entry["path"])
+                if is_sensitive_path(p):
+                    errors.append(f"{target_id}: refused sensitive path '{p}'")
+                else:
+                    text = read_config_safe(p) if p.is_file() else ""
+                    fmt = detect_format(p, text, entry.get("format", "auto"))
+                    parsed = parse_config_text(text, fmt) if text else []
+                    merged, hidden_raw = merge_items_with_schema(
+                        parsed, entry.get("schema", {}), curated_only=bool(entry.get("curatedOnly", False))
+                    )
+                    if not merged:
+                        warnings.append(f"{target_id}: dry-run produced 0 visible settings")
+                    dry_run_summary = {
+                        "id": target_id,
+                        "path": str(p),
+                        "exists": p.is_file(),
+                        "format": fmt,
+                        "parsedCount": len(parsed),
+                        "visibleCount": len(merged),
+                        "hiddenRawCount": hidden_raw,
+                    }
+            except Exception as exc:
+                errors.append(f"dry-run failed for '{target_id}': {exc}")
+
+    valid = len(errors) == 0
+    return {
+        "ok": valid,
+        "valid": valid,
+        "errors": errors,
+        "warnings": warnings,
+        "summary": {
+            "registryPath": str(reg_file),
+            "schemasPath": str(sch_file),
+            "configsChecked": configs_checked,
+            "fieldsChecked": fields_checked,
+            "dryRun": dry_run_summary,
+        },
+    }
+
+
+def cmd_agent_prompt(args: argparse.Namespace) -> dict[str, Any]:
+    mode = getattr(args, "mode", "discover") or "discover"
+    engine_bin = str(Path(__file__).resolve())
+    skill_hint = str(SKILL_PATH) if SKILL_PATH.is_file() else str(PLUGIN_DIR / "docs" / "CUSTOM_SCHEMAS.md")
+
+    if mode == "analyze":
+        target_id = (getattr(args, "id", "") or "").strip()
+        target_path = (getattr(args, "path", "") or "").strip()
+        if target_id:
+            entry = resolve_config(target_id, "")
+            cfg_path = entry["path"]
+            cfg_name = entry["name"]
+            cfg_id = entry["id"]
+            cfg_fmt = entry.get("format", "auto")
+        elif target_path:
+            p = expand_path(target_path)
+            if is_sensitive_path(p):
+                raise ValueError(f"Refused to analyze sensitive path: {target_path}")
+            cfg_path = str(p)
+            cfg_name = _candidate_display_name(p, config_dir())
+            cfg_id = sanitize_id(p.parent.name if p.stem.lower() in ("config", "settings") else p.stem)
+            cfg_fmt = detect_format(p, read_config_safe(p) if p.is_file() else "", "auto")
+        else:
+            raise ValueError("analyze mode requires --id or --path")
+
+        prompt = (
+            f"Read the Omadots discovery skill at {skill_hint} and follow it carefully.\n\n"
+            f"Task: Analyze the dotfile '{cfg_name}' at {shorten_home(cfg_path)} (id: {cfg_id}, detected format: {cfg_fmt}) "
+            f"and generate a clean, curated Omadots settings schema for it.\n"
+            f"- Inspect the file and the app's defaults/help docs to identify the most useful user-facing settings, valid options, safe numeric ranges, reload command, icon, and brandColor.\n"
+            f"- Never modify the user's dotfile itself and never include secrets, credentials, or fragile keybind/include lines (set curatedOnly: true).\n"
+            f"- Save the config registration to {shorten_home(str(registry_path()))} and its schema to {shorten_home(str(schemas_path()))}.\n"
+            f"- Verify with: python3 {engine_bin} validate --dry-run --id {cfg_id} && python3 {engine_bin} inspect --id {cfg_id}"
+        )
+        return {
+            "ok": True,
+            "mode": "analyze",
+            "id": cfg_id,
+            "path": cfg_path,
+            "prompt": prompt,
+            "command": ["omarchy", "agent", "prompt", prompt],
+        }
+
+    # Default: discover mode
+    candidates = discover_candidates(limit=12)
+    cand_lines = "\n".join(
+        f"  - {c['name']} ({c['displayPath']}, format={c['format']}, keys={c['settingCount']})"
+        for c in candidates[:10]
+    )
+    cand_block = f"\nPre-scanned local candidates:\n{cand_lines}\n" if cand_lines else "\n(No obvious candidates in ~/.config yet — check installed desktop apps and user dotfiles.)\n"
+    prompt = (
+        f"Read the Omadots discovery skill at {skill_hint} and follow it carefully.\n\n"
+        f"Task: Discover the best unregistered desktop dotfiles on this machine and build curated Omadots visual settings panels for them.\n"
+        f"{cand_block}\n"
+        f"- Ask me which discovered apps I want to add (or propose the top 3-5 installed tools), skip any secret/credential/cache files, and never edit my dotfiles directly.\n"
+        f"- For each selected app, inspect its config and defaults/help to craft a curated schema with the right controls (slider, toggle, segmented, dropdown, text), reload command, icon, and brandColor.\n"
+        f"- Write entries to {shorten_home(str(registry_path()))} and schemas to {shorten_home(str(schemas_path()))}.\n"
+        f"- Verify every added app with: python3 {engine_bin} validate --dry-run --id <id>"
+    )
+    return {
+        "ok": True,
+        "mode": "discover",
+        "candidateCount": len(candidates),
+        "prompt": prompt,
+        "command": ["omarchy", "agent", "prompt", prompt],
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dotfiles_engine.py")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -2700,6 +3131,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_rem = sub.add_parser("remove")
     p_rem.add_argument("--id", required=True)
 
+    p_disc = sub.add_parser("discover")
+    p_disc.add_argument("--root", default="")
+    p_disc.add_argument("--limit", type=int, default=30)
+
+    p_val = sub.add_parser("validate")
+    p_val.add_argument("--id", default="")
+    p_val.add_argument("--dry-run", action="store_true")
+
+    p_ap = sub.add_parser("agent-prompt")
+    p_ap.add_argument("--mode", choices=["discover", "analyze"], default="discover")
+    p_ap.add_argument("--id", default="")
+    p_ap.add_argument("--path", default="")
+
     return parser
 
 
@@ -2718,11 +3162,14 @@ def main(argv: list[str] | None = None) -> int:
         "git-commit": cmd_git_commit,
         "add": cmd_add,
         "remove": cmd_remove,
+        "discover": cmd_discover,
+        "validate": cmd_validate,
+        "agent-prompt": cmd_agent_prompt,
     }
     try:
         payload = handlers[args.cmd](args)
         print(json.dumps(payload, ensure_ascii=False))
-        return 0
+        return 0 if payload.get("ok", True) else 1
     except Exception as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
         return 1

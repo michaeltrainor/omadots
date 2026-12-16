@@ -5,6 +5,13 @@ All notable changes to **Omadots** (`mtd3v.dotfiles`) are documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-15
+
+### Added
+- **Local dotfile discovery (`discover`)**: Safely scans `~/.config` for unregistered, parseable dotfiles while excluding secrets, credentials, caches, and binary files.
+- **Registry & schema validator (`validate`)**: Checks `dotfiles-manager.json` and `dotfiles-schemas.json` for schema types, control specs, numeric bounds, hex colors, secret-path safety, and optional `--dry-run` inspection.
+- **Omarchy Agent discovery & schema authoring (`agent-prompt` + `skills/omadots-discover/SKILL.md`)**: Built-in **Discover** drawer in the Apps Library and **Analyze with Agent** toolbar action launch `omarchy agent prompt` with a bundled discovery skill so the user's Omarchy coding agent can analyze any app's config and defaults, author curated visual schemas, and self-verify them.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

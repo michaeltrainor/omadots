@@ -39,9 +39,15 @@ Panel {
 
   // Inline drawers
   property bool addDrawerOpen: false
+  property bool discoverDrawerOpen: false
   property bool backupsDrawerOpen: false
   property bool gitDrawerOpen: false
   property bool addKeyDrawerOpen: false
+
+  // Local discovery & Omarchy Agent state
+  property var discoveredCandidates: []
+  property bool discoverLoaded: false
+  property bool agentAvailable: true
 
   // Focus/key-routing guards
   property int focusedInputs: 0
@@ -227,6 +233,36 @@ Panel {
     runEngine("init-registry", ["init-registry"], "")
   }
 
+  function refreshDiscover() {
+    runEngine("discover", ["discover"], "")
+  }
+
+  function toggleDiscoverDrawer() {
+    root.discoverDrawerOpen = !root.discoverDrawerOpen
+    if (root.discoverDrawerOpen) {
+      root.addDrawerOpen = false
+      root.refreshDiscover()
+    }
+  }
+
+  function launchAgentDiscover() {
+    runEngine("agent-prompt", ["agent-prompt", "--mode", "discover"], "")
+  }
+
+  function launchAgentAnalyze(cfgId, cfgPath, labelHint) {
+    var args = ["agent-prompt", "--mode", "analyze"]
+    if (cfgId && String(cfgId).trim() !== "") {
+      args.push("--id")
+      args.push(String(cfgId).trim())
+    } else if (cfgPath && String(cfgPath).trim() !== "") {
+      args.push("--path")
+      args.push(String(cfgPath).trim())
+    } else {
+      return
+    }
+    runEngine("agent-prompt", args, labelHint || cfgId || cfgPath)
+  }
+
   function applyListPayload(payload) {
     var list = Array.isArray(payload.configs) ? payload.configs : []
     root.configs = list
@@ -293,6 +329,15 @@ Panel {
         root.registryPath = String(payload.registryPath)
         root.openRawFile(root.registryPath)
       }
+    } else if (op === "discover") {
+      root.discoveredCandidates = Array.isArray(payload.candidates) ? payload.candidates : []
+      root.discoverLoaded = true
+      root.agentAvailable = payload.agentAvailable !== false
+    } else if (op === "agent-prompt") {
+      if (Array.isArray(payload.command) && payload.command.length > 0) {
+        root.close()
+        Quickshell.execDetached(payload.command)
+      }
     }
   }
 
@@ -346,6 +391,7 @@ Panel {
       })
     } else {
       root.addDrawerOpen = false
+      root.discoverDrawerOpen = false
       root.backupsDrawerOpen = false
       root.gitDrawerOpen = false
       root.addKeyDrawerOpen = false
@@ -439,8 +485,9 @@ Panel {
       onCloseRequested: {
         if (root.commitAllArmed) {
           root.commitAllArmed = false
-        } else if (root.addDrawerOpen) {
+        } else if (root.addDrawerOpen || root.discoverDrawerOpen) {
           root.addDrawerOpen = false
+          root.discoverDrawerOpen = false
         } else if (root.backupsDrawerOpen || root.gitDrawerOpen || root.addKeyDrawerOpen) {
           root.backupsDrawerOpen = false
           root.gitDrawerOpen = false
@@ -515,18 +562,203 @@ Panel {
               spacing: Style.space(4)
 
               PanelActionButton {
+                iconText: "\u{F0674}" // md-auto_fix (discover & agent)
+                tooltipText: Model.sanitizePlain(strings.t("action.discover"), 60)
+                foreground: root.discoverDrawerOpen ? Commons.Color.accent : root.fg
+                bordered: root.discoverDrawerOpen
+                onClicked: root.toggleDiscoverDrawer()
+              }
+              PanelActionButton {
                 iconText: "\u{F0415}" // md-plus
                 tooltipText: Model.sanitizePlain(strings.t("action.add"), 60)
                 foreground: root.fg
                 bordered: root.addDrawerOpen
-                onClicked: root.addDrawerOpen = !root.addDrawerOpen
+                onClicked: {
+                  root.addDrawerOpen = !root.addDrawerOpen
+                  if (root.addDrawerOpen) root.discoverDrawerOpen = false
+                }
               }
               PanelActionButton {
                 iconText: "\u{F0450}" // md-refresh
                 tooltipText: Model.sanitizePlain(strings.t("action.refresh"), 60)
                 foreground: root.fg
                 enabled: !root.busy
-                onClicked: root.refreshList()
+                onClicked: {
+                  root.refreshList()
+                  if (root.discoverDrawerOpen) root.refreshDiscover()
+                }
+              }
+            }
+          }
+
+          // Inline Discover & Omarchy Agent drawer
+          BorderSurface {
+            visible: root.discoverDrawerOpen
+            width: parent.width
+            implicitHeight: discoverCol.implicitHeight + Style.space(16)
+            radius: Style.cornerRadius
+            color: Style.normalFillFor(root.fg, Commons.Color.accent)
+            borderSpec: Border.controlSpec("normal", root.fg, Commons.Color.accent)
+
+            Column {
+              id: discoverCol
+              anchors.fill: parent
+              anchors.margins: Style.space(8)
+              spacing: Style.space(6)
+
+              RowLayout {
+                width: parent.width
+                spacing: Style.space(6)
+
+                PanelSectionHeader {
+                  Layout.fillWidth: true
+                  text: strings.t("discover.title")
+                  foreground: root.fg
+                }
+
+                Button {
+                  visible: root.agentAvailable
+                  iconText: "\u{F0674}" // md-auto_fix
+                  text: Model.sanitizePlain(strings.t("action.scanAgent"), 40)
+                  foreground: root.fg
+                  selected: true
+                  bordered: true
+                  enabled: !root.busy
+                  onClicked: root.launchAgentDiscover()
+                }
+              }
+
+              Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                text: Model.sanitizePlain(strings.t("discover.subtitle"), 160)
+                color: root.dimFg
+                font.family: Style.font.family
+                font.pixelSize: Style.font.caption
+              }
+
+              Text {
+                visible: !root.discoverLoaded && root.busy
+                width: parent.width
+                textFormat: Text.PlainText
+                text: Model.sanitizePlain(strings.t("discover.scanning"), 80)
+                color: root.dimFg
+                font.family: Style.font.family
+                font.pixelSize: Style.font.caption
+              }
+
+              Text {
+                visible: root.discoverLoaded && root.discoveredCandidates.length === 0
+                width: parent.width
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                text: Model.sanitizePlain(strings.t("discover.empty"), 180)
+                color: root.dimFg
+                font.family: Style.font.family
+                font.pixelSize: Style.font.caption
+              }
+
+              Flickable {
+                visible: root.discoveredCandidates.length > 0
+                width: parent.width
+                height: Math.min(discoverListCol.implicitHeight, Style.space(200))
+                contentWidth: width
+                contentHeight: discoverListCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                Column {
+                  id: discoverListCol
+                  width: parent.width
+                  spacing: Style.space(4)
+
+                  Repeater {
+                    model: root.discoveredCandidates
+
+                    delegate: Rectangle {
+                      id: candRow
+                      required property var modelData
+                      width: discoverListCol.width
+                      implicitHeight: candInner.implicitHeight + Style.space(10)
+                      radius: Style.cornerRadius
+                      color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.05)
+                      border.width: 1
+                      border.color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.12)
+
+                      RowLayout {
+                        id: candInner
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: Style.space(8)
+                        anchors.rightMargin: Style.space(6)
+                        spacing: Style.space(6)
+
+                        Column {
+                          Layout.fillWidth: true
+                          spacing: Style.space(1)
+
+                          Row {
+                            spacing: Style.space(6)
+                            Text {
+                              textFormat: Text.PlainText
+                              text: Model.sanitizePlain(candRow.modelData.name || "", 40)
+                              color: root.fg
+                              font.family: Style.font.family
+                              font.pixelSize: Style.font.body
+                              font.bold: true
+                            }
+                            Text {
+                              textFormat: Text.PlainText
+                              text: Model.formatBadge(candRow.modelData.format)
+                              color: Commons.Color.accent
+                              font.family: Style.font.family
+                              font.pixelSize: Style.font.caption
+                              font.bold: true
+                              anchors.verticalCenter: parent.verticalCenter
+                            }
+                          }
+
+                          Text {
+                            width: parent.width
+                            textFormat: Text.PlainText
+                            elide: Text.ElideMiddle
+                            text: Model.sanitizePlain(
+                              String(candRow.modelData.displayPath || "") + " · " +
+                              strings.tn("discover.keysCount", Number(candRow.modelData.settingCount || 0))
+                                .arg(Commons.I18n.formatNumber(Number(candRow.modelData.settingCount || 0))),
+                              90
+                            )
+                            color: root.dimFg
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.caption
+                          }
+                        }
+
+                        PanelActionButton {
+                          visible: root.agentAvailable
+                          iconText: "\u{F0674}" // md-auto_fix
+                          tooltipText: Model.sanitizePlain(strings.t("action.analyzeAgent"), 80)
+                          foreground: Commons.Color.accent
+                          enabled: !root.busy
+                          onClicked: root.launchAgentAnalyze("", candRow.modelData.path, candRow.modelData.name)
+                        }
+
+                        PanelActionButton {
+                          iconText: "\u{F0415}" // md-plus
+                          tooltipText: Model.sanitizePlain(strings.t("action.addQuick"), 60)
+                          foreground: root.fg
+                          enabled: !root.busy
+                          onClicked: {
+                            root.discoverDrawerOpen = false
+                            root.addDotfile(candRow.modelData.path, candRow.modelData.name, candRow.modelData.format, "")
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -862,11 +1094,23 @@ Panel {
             Item { Layout.fillWidth: true }
 
             Button {
+              iconText: "\u{F0674}" // md-auto_fix
+              text: Model.sanitizePlain(strings.t("action.discover"), 40)
+              foreground: root.fg
+              bordered: true
+              selected: root.discoverDrawerOpen
+              onClicked: root.toggleDiscoverDrawer()
+            }
+
+            Button {
               iconText: "\u{F0415}" // md-plus
               text: Model.sanitizePlain(strings.t("action.add"), 40)
               foreground: root.fg
               bordered: true
-              onClicked: root.addDrawerOpen = !root.addDrawerOpen
+              onClicked: {
+                root.addDrawerOpen = !root.addDrawerOpen
+                if (root.addDrawerOpen) root.discoverDrawerOpen = false
+              }
             }
           }
         }
@@ -980,6 +1224,15 @@ Panel {
                   root.gitDrawerOpen = !root.gitDrawerOpen
                   if (root.gitDrawerOpen) { root.backupsDrawerOpen = false; root.addKeyDrawerOpen = false }
                 }
+              }
+
+              PanelActionButton {
+                visible: root.agentAvailable && Boolean(root.currentConfig)
+                iconText: "\u{F0674}" // md-auto_fix
+                tooltipText: Model.sanitizePlain(strings.t("action.analyzeAgent"), 80)
+                foreground: (root.currentConfig && !root.currentConfig.isPreset) ? root.currentBrandColor : root.dimFg
+                enabled: !root.busy
+                onClicked: if (root.currentConfig) root.launchAgentAnalyze(root.currentConfig.id, root.currentConfig.path, root.currentConfig.name)
               }
 
               PanelActionButton {

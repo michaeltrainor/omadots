@@ -12,8 +12,8 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7AA2F7?style=flat-square&labelColor=0B0F19" alt="MIT License"></a>
   <a href="manifest.json"><img src="https://img.shields.io/badge/plugin-mtd3v.dotfiles-00D2FF?style=flat-square&labelColor=0B0F19" alt="Plugin ID"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.1.0-6366F1?style=flat-square&labelColor=0B0F19" alt="Version 1.1.0"></a>
-  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/tests-14%20passing-10B981?style=flat-square&labelColor=0B0F19" alt="Tests Passing"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.2.0-6366F1?style=flat-square&labelColor=0B0F19" alt="Version 1.2.0"></a>
+  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/tests-18%20passing-10B981?style=flat-square&labelColor=0B0F19" alt="Tests Passing"></a>
   <a href="docs/USER_GUIDE.md"><img src="https://img.shields.io/badge/stack-QML%20%2B%20Python%203.11%2B-8B9BB4?style=flat-square&labelColor=0B0F19" alt="QML + Python 3.11+"></a>
 </p>
 
@@ -41,6 +41,7 @@
 - **Automatic Backups & Instant Restore** — Writes a timestamped snapshot to `~/.local/state/omarchy/dotfiles-manager/backups/` before every save (retaining up to 20 per config). Open the Backups drawer to inspect history or revert with one click.
 - **Built-in Reload, Editor & Git Workflow** — Click to run an app's reload command, jump straight to `omarchy-launch-editor`, or commit the edited file. Repository-wide commits prompt for confirmation first.
 - **Raw Escape Hatch (`{ }`)** — Inspect and edit every parsed key in a file—or add new keys—whenever you want to go beyond curated presets.
+- **Local Discovery & Omarchy Agent Schema Authoring** — Scan `~/.config` locally for unregistered dotfiles (strictly excluding secrets and credentials), add any file with one click, or launch `omarchy agent` right from the panel to analyze an app's config and docs and build a validated visual settings schema automatically.
 - **Effortless & Zero Idle Overhead** — Open from your desktop bar, tune what you want, and get right back to work. Backed by a serialized Python stdlib engine with zero background daemons or idle timers.
 
 ---
@@ -65,9 +66,18 @@
 | **Tools** | Tmux | `~/.config/tmux/tmux.conf` | `tmux` | `tmux source-file` |
 | **Tools** | btop | `~/.config/btop/btop.conf` | `kv` | `pkill -SIGUSR2 btop` |
 
-### Custom Dotfiles & Formats
+### Custom Dotfiles, Discovery & Omarchy Agent
 
-Register any additional config via the **`+`** button in the panel or via `~/.config/omarchy/dotfiles-manager.json`. Supported formats: `auto`, `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, and `jsonc`. Custom visual schemas live in `~/.config/omarchy/dotfiles-schemas.json` — see [docs/CUSTOM_SCHEMAS.md](docs/CUSTOM_SCHEMAS.md).
+Click **Discover** in the panel to scan `~/.config` for unregistered dotfiles — add them instantly or hand any app to **Omarchy Agent** (`omarchy agent prompt`) to analyze its options, ranges, and defaults and generate a validated visual schema in `~/.config/omarchy/dotfiles-schemas.json`.
+
+You can also link the bundled agent skill so any Omarchy coding agent knows how to add apps to Omadots on request:
+
+```bash
+mkdir -p ~/.agents/skills
+ln -s ~/Work/omadots/skills/omadots-discover ~/.agents/skills/omadots-discover
+```
+
+Supported formats: `auto`, `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, and `jsonc`. See [docs/CUSTOM_SCHEMAS.md](docs/CUSTOM_SCHEMAS.md) for the full schema reference.
 
 ---
 

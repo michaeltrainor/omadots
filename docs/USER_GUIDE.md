@@ -123,9 +123,22 @@ Clicking the `{ }` toggle switches to **Raw Mode**, exposing every parsed key in
 
 ---
 
-## 7. Registering Custom Dotfiles
+## 7. Discovering & Analyzing Dotfiles
 
-Click **`+`** in the Apps Library header to register any config file on your machine:
+### Instant Local Discovery
+Click **Discover** (the sparkle icon in the Apps Library header or footer) to scan `~/.config` for unregistered, parseable dotfiles. Secret and credential directories (`ssh`, `gnupg`, `aws`, `kube`, `gh`, password managers, tokens, caches) are excluded automatically.
+
+For each discovered file, you can:
+- Click **`+`** to register it immediately.
+- Click **✨** to launch **Omarchy Agent** (`omarchy agent prompt`) pre-loaded to analyze that app's config and documentation and generate a curated visual schema.
+
+### Full Desktop Scan & Schema Authoring with Omarchy Agent
+Inside the **Discover** drawer, click **Scan with Agent** to launch your default Omarchy coding agent with Omadots' bundled discovery skill ([`skills/omadots-discover/SKILL.md`](../skills/omadots-discover/SKILL.md)). Inside any open app's settings view, you can also click the **✨** toolbar button to ask the agent to generate or expand curated controls for that specific config.
+
+Every generated entry is stored locally in `~/.config/omarchy/dotfiles-manager.json` and `~/.config/omarchy/dotfiles-schemas.json` — never modifying your dotfiles during discovery — and self-verified with `dotfiles_engine.py validate --dry-run`.
+
+### Manual Registration
+Click **`+`** in the Apps Library header to register any config file by hand:
 
 1. **Path**: e.g. `~/.config/myapp/config.toml`
 2. **Display name** *(optional)*: defaults to the file or parent folder name

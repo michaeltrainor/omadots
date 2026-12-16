@@ -125,6 +125,31 @@ Ensure `~/.config/omarchy/dotfiles-manager.json` exists with an empty template s
 python3 dotfiles_engine.py init-registry
 ```
 
+### `discover`
+Scan `$XDG_CONFIG_HOME` (or `--root <dir>`) for safe, parseable, unregistered dotfiles—automatically skipping secret/credential directories, token files, caches, and binary files.
+
+```bash
+python3 dotfiles_engine.py discover
+python3 dotfiles_engine.py discover --limit 20
+```
+
+### `validate`
+Validate `~/.config/omarchy/dotfiles-manager.json` and `~/.config/omarchy/dotfiles-schemas.json` for schema correctness, valid control types/ranges, valid hex colors, and secret-path safety. Exits `0` when valid and `1` when errors are found.
+
+```bash
+python3 dotfiles_engine.py validate
+python3 dotfiles_engine.py validate --dry-run --id yazi
+```
+
+### `agent-prompt`
+Build a ready-to-run `omarchy agent prompt` command referencing Omadots' bundled discovery skill (`skills/omadots-discover/SKILL.md`).
+
+```bash
+python3 dotfiles_engine.py agent-prompt --mode discover
+python3 dotfiles_engine.py agent-prompt --mode analyze --id yazi
+python3 dotfiles_engine.py agent-prompt --mode analyze --path ~/.config/mako/config
+```
+
 ---
 
 ## Environment Variables
