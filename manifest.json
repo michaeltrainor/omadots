@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "mtd3v.dotfiles",
+  "name": "Dotfiles",
+  "version": "1.0.0",
+  "author": "mtd3v",
+  "license": "MIT",
+  "description": "Visual settings interface and manager for any dotfiles config with auto-parsing, custom schemas, backups, reload commands, and git commit support.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Dotfiles",
+    "description": "Manage and tweak dotfiles as a native settings panel",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
