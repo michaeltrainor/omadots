@@ -27,4 +27,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Line- and comment-preserving parsers and atomic writers for `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, and `jsonc`.
 - Automatic timestamped backup snapshots before every write with one-click restore.
 - Built-in git status detection, per-file commit, reload execution, and raw editor handoff via `omarchy-launch-editor`.
-- Mouse-driven Omarchy bar panel with click/hover visual controls, right-click raw editor handoff, optional keyboard shortcuts, and IPC toggle (`omarchy-shell mtd3v.dotfiles toggle`).
+- Native Omarchy bar settings panel with visual controls, right-click raw editor handoff, optional keyboard shortcuts, and IPC toggle (`omarchy-shell mtd3v.dotfiles toggle`).

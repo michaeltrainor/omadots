@@ -1,6 +1,6 @@
 # Omadots Brand Guidelines
 
-The **Omadots** visual identity—**Precision Dark**—bridges tactile, direct-manipulation hardware controls with modern Wayland desktop minimalism. Every visual element reflects what Omadots does: turning raw dotfiles into crisp, mouse-driven visual controls that feel immediate and trustworthy without sacrificing craft or clarity.
+The **Omadots** visual identity—**Precision Dark**—pairs tactile desktop controls with modern Wayland minimalism. Every visual element reflects what Omadots does: turning raw dotfiles into a clean, native settings experience right on your desktop—immediate, trustworthy, and effortless to use.
 
 ---
 

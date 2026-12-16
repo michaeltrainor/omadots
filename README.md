@@ -5,7 +5,8 @@
 <h1 align="center">Omadots</h1>
 
 <p align="center">
-  <strong>A branded, visual, mouse-driven dotfiles settings hub for the <a href="https://omarchy.org">Omarchy</a> shell.</strong>
+  <strong>Native desktop settings for your <a href="https://omarchy.org">Omarchy</a> dotfiles.</strong><br>
+  Tweak Omarchy Shell, Hyprland, terminals, editors, and custom configs right from your bar — without hunting through files or breaking a single comment.
 </p>
 
 <p align="center">
@@ -27,7 +28,7 @@
 
 ---
 
-**Omadots** (`mtd3v.dotfiles`) turns your Omarchy bar into a native visual settings panel for Omarchy Shell, Hyprland, terminals, editors, and any custom dotfile. It discovers only the apps installed on your system, pairs each setting with a tailored control, preserves every comment and include on save, and backs up every edit automatically—with built-in reload and Git commit support.
+**Omadots** (`mtd3v.dotfiles`) puts a clean, native settings panel right in your Omarchy desktop bar. Instead of tracking down config paths and memorizing syntax across a dozen tools, Omadots detects the apps you actually have installed, gives every setting a control that fits it, preserves your comments and includes on save, and backs up every change automatically — complete with one-click reload and Git commits.
 
 ---
 
@@ -40,7 +41,7 @@
 - **Automatic Backups & Instant Restore** — Writes a timestamped snapshot to `~/.local/state/omarchy/dotfiles-manager/backups/` before every save (retaining up to 20 per config). Open the Backups drawer to inspect history or revert with one click.
 - **Built-in Reload, Editor & Git Workflow** — Click to run an app's reload command, jump straight to `omarchy-launch-editor`, or commit the edited file. Repository-wide commits prompt for confirmation first.
 - **Raw Escape Hatch (`{ }`)** — Inspect and edit every parsed key in a file—or add new keys—whenever you want to go beyond curated presets.
-- **Point-and-Click & Zero Idle Overhead** — Designed for effortless mouse interaction from the Omarchy bar (click toggles, drag sliders, pick screen edges and material swatches, right-click to open raw configs) with serialized Python stdlib engine calls and zero background daemons or idle timers.
+- **Effortless & Zero Idle Overhead** — Open from your desktop bar, tune what you want, and get right back to work. Backed by a serialized Python stdlib engine with zero background daemons or idle timers.
 
 ---
 
@@ -103,15 +104,14 @@ bindd = SUPER SHIFT, D, Dotfiles settings, exec, omarchy-shell mtd3v.dotfiles to
 
 ## Using Omadots
 
-Omadots is designed as a direct-manipulation, mouse-driven settings panel right in your Omarchy bar:
+Omadots lives quietly in your Omarchy bar and stays out of your way until you want to tweak your setup:
 
-- **Left-click the bar icon** — Open or close the Omadots settings panel.
-- **Right-click the bar icon** — Jump straight into the current config file (or your registry JSON) in `omarchy-launch-editor`.
-- **Browse & click any app** — Installed tools are grouped by category with branded tiles and live search filtering.
-- **Click, drag & toggle** — Adjust gaps, fonts, bar/dock positions, shelf materials, and switches directly with instant atomic saves and toast confirmations.
-- **One-click toolbar actions** — Reload the app, open the raw file, browse/restore backups, commit changes to Git, or toggle Raw Mode (`{ }`) directly from the header toolbar.
+- **Open from the bar** — Click the Omadots icon to browse installed apps grouped by category, with live search and branded app tiles.
+- **Edit with real controls** — Adjust gaps, fonts, bar/dock positions, shelf materials, and switches directly, with instant atomic saves and toast confirmations.
+- **One-click tools** — Reload the app, open the raw file in `omarchy-launch-editor`, browse or restore backups, commit changes to Git, or toggle Raw Mode (`{ }`) straight from the panel header.
+- **Jump straight to raw configs** — Right-click the bar icon anytime to open the current config file (or your registry JSON) directly in your editor.
 
-*(Optional keyboard shortcuts are also supported—see the [User Guide](docs/USER_GUIDE.md#optional-keyboard-shortcuts) for the full list.)*
+*(Optional keyboard shortcuts are also supported — see the [User Guide](docs/USER_GUIDE.md#optional-keyboard-shortcuts).)*
 
 ---
 

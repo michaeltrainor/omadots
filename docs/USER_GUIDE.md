@@ -1,6 +1,6 @@
 # Omadots User Guide
 
-**Omadots** (`mtd3v.dotfiles`) brings a native, mouse-driven visual settings panel directly to your [Omarchy](https://omarchy.org) status bar so you can configure Omarchy Shell, Hyprland, terminals, editors, and any custom dotfile with point-and-click controls—without breaking comments, includes, or file formatting.
+**Omadots** (`mtd3v.dotfiles`) brings native desktop settings for your dotfiles right to the [Omarchy](https://omarchy.org) bar — making it effortless to tweak Omarchy Shell, Hyprland, terminals, editors, and custom configs without digging through files or breaking comments and formatting.
 
 ---
 
@@ -38,14 +38,14 @@ bindd = SUPER SHIFT, D, Dotfiles settings, exec, omarchy-shell mtd3v.dotfiles to
 Left-clicking the tuner icon in the Omarchy bar opens the **Apps Library** view.
 
 - **Installed-only discovery**: Built-in presets appear automatically only when the corresponding tool or config is present on your machine, keeping the list clean and relevant.
-- **Point-and-click browsing**: Scroll through categorized app cards, filter with the search box, and click any app to open its visual settings.
+- **Effortless browsing**: Scroll through categorized app cards, filter with the search box, and open any app to tweak its settings right on the desktop.
 - **Header toolbar actions**: Inside any app view, click toolbar icons to go back, reload the app, open the raw file in your editor, inspect/restore backups, view Git status and commit, or toggle Raw Mode (`{ }`).
 - **Right-click quick action**: Right-clicking the bar button opens the currently viewed config file (or the registry file `~/.config/omarchy/dotfiles-manager.json` if in the list view) directly in `omarchy-launch-editor`.
 - **Dirty git indicator**: When any tracked dotfile has uncommitted changes, the bar widget lights up as active and displays the dirty count in its tooltip and hero header.
 
 ### Optional Keyboard Shortcuts
 
-While Omadots is built for mouse interaction, optional keyboard shortcuts are also available when the panel is focused:
+If you prefer keeping your hands on the keyboard while the panel is open, these shortcuts are also supported:
 
 #### Apps Library View
 | Key | Action |

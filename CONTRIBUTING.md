@@ -56,7 +56,7 @@ omarchy plugin validate .
 ### Editing QML UI
 - Follow Omarchy's theme tokens (`Commons.Color`, `Style.space(...)`, `Style.font`, `Style.cornerRadius`) so Omadots adapts live to every Omarchy theme and font scale.
 - Never hardcode user-visible strings in QML; add keys to [`i18n/en.json`](i18n/en.json) and reference them via `strings.t(...)` / `strings.tn(...)`.
-- Keep mouse/pointer interactions (click targets, hover states, sliders, visual pickers) responsive and clear, and ensure all text displayed from external config files or git output passes through `Model.sanitizePlain(...)`.
+- Keep UI controls (click targets, hover states, sliders, visual pickers) crisp and responsive, and ensure all text displayed from external config files or git output passes through `Model.sanitizePlain(...)`.
 
 ## Pull Request Process
 
