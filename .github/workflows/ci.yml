@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Engine Unit Tests & Validation
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Validate manifest & i18n JSON
+        run: |
+          python3 -m json.tool manifest.json > /dev/null
+          python3 -m json.tool i18n/en.json > /dev/null
+
+      - name: Run dotfiles engine test suite
+        run: python3 -m unittest discover -s tests -v

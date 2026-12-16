@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <linearGradient id="omadots-bg" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A2234"/>
+      <stop offset="55%" stop-color="#101624"/>
+      <stop offset="100%" stop-color="#090D16"/>
+    </linearGradient>
+    <linearGradient id="omadots-border" x1="32" y1="12" x2="224" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7AA2F7" stop-opacity="0.5"/>
+      <stop offset="50%" stop-color="#2A364F" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#00D2FF" stop-opacity="0.35"/>
+    </linearGradient>
+    <radialGradient id="glow-cobalt" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7AA2F7" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#7AA2F7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00D2FF" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#00D2FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded obsidian squircle -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#omadots-bg)" stroke="url(#omadots-border)" stroke-width="3"/>
+  <rect x="18" y="18" width="220" height="220" rx="48" stroke="#243049" stroke-width="1.5" opacity="0.65"/>
+
+  <!-- Track 1 (Top): node left-of-center, cobalt -->
+  <rect x="52" y="75" width="152" height="10" rx="5" fill="#0B101B" stroke="#243049" stroke-width="1.5"/>
+  <g fill="#475569" opacity="0.7">
+    <circle cx="66" cy="80" r="1.8"/><circle cx="146" cy="80" r="1.8"/><circle cx="168" cy="80" r="1.8"/><circle cx="190" cy="80" r="1.8"/>
+  </g>
+  <circle cx="106" cy="80" r="30" fill="url(#glow-cobalt)"/>
+  <circle cx="106" cy="80" r="18" fill="#101624" stroke="#7AA2F7" stroke-width="4.5"/>
+  <circle cx="106" cy="80" r="9" fill="none" stroke="#93C5FD" stroke-width="2.5"/>
+  <circle cx="106" cy="80" r="3" fill="#E6EDF7"/>
+
+  <!-- Track 2 (Middle): node right-of-center, electric cyan -->
+  <rect x="52" y="123" width="152" height="10" rx="5" fill="#0B101B" stroke="#243049" stroke-width="1.5"/>
+  <g fill="#475569" opacity="0.7">
+    <circle cx="66" cy="128" r="1.8"/><circle cx="88" cy="128" r="1.8"/><circle cx="110" cy="128" r="1.8"/><circle cx="190" cy="128" r="1.8"/>
+  </g>
+  <circle cx="154" cy="128" r="30" fill="url(#glow-cyan)"/>
+  <circle cx="154" cy="128" r="18" fill="#101624" stroke="#00D2FF" stroke-width="4.5"/>
+  <circle cx="154" cy="128" r="9" fill="none" stroke="#67E8F9" stroke-width="2.5"/>
+  <circle cx="154" cy="128" r="3" fill="#E6EDF7"/>
+
+  <!-- Track 3 (Bottom): node centered, cobalt-indigo -->
+  <rect x="52" y="171" width="152" height="10" rx="5" fill="#0B101B" stroke="#243049" stroke-width="1.5"/>
+  <g fill="#475569" opacity="0.7">
+    <circle cx="66" cy="176" r="1.8"/><circle cx="88" cy="176" r="1.8"/><circle cx="168" cy="176" r="1.8"/><circle cx="190" cy="176" r="1.8"/>
+  </g>
+  <circle cx="128" cy="176" r="30" fill="url(#glow-cobalt)"/>
+  <circle cx="128" cy="176" r="18" fill="#101624" stroke="#7AA2F7" stroke-width="4.5"/>
+  <circle cx="128" cy="176" r="9" fill="none" stroke="#93C5FD" stroke-width="2.5"/>
+  <circle cx="128" cy="176" r="3" fill="#E6EDF7"/>
+</svg>

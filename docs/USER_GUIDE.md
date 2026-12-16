@@ -1,0 +1,139 @@
+# Omadots User Guide
+
+**Omadots** (`mtd3v.dotfiles`) brings a native, keyboard-driven settings panel directly to your [Omarchy](https://omarchy.org) status bar so you can configure Omarchy Shell, Hyprland, terminals, editors, and any custom dotfile without breaking comments, includes, or file formatting.
+
+---
+
+## 1. Installation
+
+### Clone & Link (Recommended)
+
+```bash
+git clone https://github.com/michaeltrainor/omadots.git ~/Work/omadots
+mkdir -p ~/.config/omarchy/plugins
+ln -s ~/Work/omadots ~/.config/omarchy/plugins/mtd3v.dotfiles
+```
+
+### Validate & Add to the Omarchy Bar
+
+```bash
+omarchy plugin validate ~/.config/omarchy/plugins/mtd3v.dotfiles
+omarchy bar put mtd3v.dotfiles --section right
+```
+
+> **Tip:** Symlinking makes updates effortless—run `git pull` inside `~/Work/omadots` and Omarchy's shell hot-reloads the plugin automatically.
+
+### Optional: Hyprland Keybind
+
+Bind a shortcut in `~/.config/hypr/bindings.conf` (or your bindings file) to open or close the Omadots panel from anywhere:
+
+```ini
+bindd = SUPER SHIFT, D, Dotfiles settings, exec, omarchy-shell mtd3v.dotfiles toggle
+```
+
+---
+
+## 2. Navigating the Panel
+
+Clicking the tuner icon in the Omarchy bar—or invoking `omarchy-shell mtd3v.dotfiles toggle`—opens the **Apps Library** view.
+
+- **Installed-only discovery**: Built-in presets appear automatically only when the corresponding tool or config is present on your machine, keeping the list clean and relevant.
+- **Right-click quick action**: Right-clicking the bar button opens the currently viewed config file (or the registry file `~/.config/omarchy/dotfiles-manager.json` if in the list view) directly in `omarchy-launch-editor`.
+- **Dirty git indicator**: When any tracked dotfile has uncommitted changes, the bar widget lights up as active and displays the dirty count in its tooltip and hero header.
+
+### Keyboard Shortcuts
+
+#### Apps Library View
+| Key | Action |
+|---|---|
+| `↑` / `↓` or `k` / `j` | Move selection cursor |
+| `Enter` / `→` / `l` | Open the selected app's settings |
+| `/` | Focus search & filter apps by name, category, path, or format |
+| `a` | Toggle the **Register dotfile** drawer |
+| `r` | Refresh app discovery and git status |
+| `Tab` / `Shift+Tab` | Switch between adjacent Omarchy bar panels |
+| `Esc` | Clear search, close open drawer, or close panel |
+
+#### App Settings View
+| Key | Action |
+|---|---|
+| `←` / `h` / `Esc` | Close open drawer or return to Apps Library |
+| `/` | Filter settings by label, key name, section, description, or current value |
+| `r` | Run the app's reload command (e.g. `hyprctl reload`) |
+| `o` | Open the raw config file in `omarchy-launch-editor` |
+| `b` | Toggle the **Backups & restore** drawer |
+| `g` | Toggle the **Git status & commit** drawer |
+
+---
+
+## 3. Native Controls & Smart Editing
+
+Each curated setting renders the control that matches its semantics:
+
+- **Position Pad** (`position`): A 4-edge desktop miniature (`Top`, `Bottom`, `Left`, `Right`) for bar and dock placement.
+- **Material Swatches** (`swatch`): Visual chips showing `Clear`, `Glassy`, `Solid`, and `Auto` shelf/background treatments.
+- **Segmented Controls** (`segmented`): Crisp inline toggle groups for short enumerations like dock visibility (`Always`, `Window`, `Edge`, `Off`).
+- **Switches, Sliders, Dropdowns & Text Fields**: Immediate saves for toggles, bounded numeric sliders with fine step nudging, sanitized dropdowns, and explicit `Save` commit for free-form strings.
+
+### Omarchy Bar, Dock & Idle Integration
+
+For **Omarchy Shell** (`~/.config/omarchy/shell.json`):
+- Bar position/background and dock position/background/visibility invoke Omarchy's own `omarchy bar` and `omarchy dock` CLI commands directly so live state and shell schema stay in sync.
+- Idle timers (`idle.screensaver` and `idle.lock`) patch only those specific JSONC keys in place, leaving your custom bar layout and plugin arrangement completely untouched.
+- Settings not explicitly present in your file display an **"Omarchy default · not overridden in file"** hint only when the default originates from Omarchy itself; clicking a shown default writes that explicit override to disk.
+
+---
+
+## 4. Backups & One-Click Restore
+
+Before Omadots modifies any existing file, it automatically writes a timestamped snapshot to:
+
+```text
+~/.local/state/omarchy/dotfiles-manager/backups/<config-id>/
+```
+
+- Up to **20** snapshots are retained per config (oldest are pruned automatically).
+- Press `b` (or click the backup button) inside any app view to inspect timestamped snapshots and restore any previous version with a single click—or use **Revert latest** to undo your most recent change immediately.
+- All file writes use atomic temp-file replacement (`os.replace`) in the target directory so a crash or power loss never leaves a half-written dotfile.
+
+---
+
+## 5. Git Workflow
+
+If a dotfile lives inside a Git repository (such as a Stow, Chezmoi, or bare dotfiles repo):
+
+1. Press `g` in the app's settings view to open the **Git status & commit** drawer.
+2. View the current branch, clean/dirty status, and changed file count.
+3. Enter a commit message (pre-populated with `Update <App> config`).
+4. Choose **Commit file** to stage and commit *only* that config file, or **Commit all** (which prompts for an explicit second confirmation before staging the entire repository).
+
+---
+
+## 6. Raw Mode (`{ }`)
+
+Built-in presets open in **Curated Mode**, surfacing only well-typed user settings and hiding noise like keybind arrays, `include` directives, and credential helpers.
+
+Clicking the `{ }` toggle switches to **Raw Mode**, exposing every parsed key in the file—and letting you add arbitrary keys with `+`.
+
+> **Caution:** Raw mode is an escape hatch. Editing complex non-curated structures (includes, multi-line arrays, keybinds, or git credential helpers) can alter lines that were not designed for flat key-value editing. Automatic backups are still created before every save so you can always revert via `b`.
+
+---
+
+## 7. Registering Custom Dotfiles
+
+Press `a` (or click `+`) in the Apps Library view to register any config file on your machine:
+
+1. **Path**: e.g. `~/.config/myapp/config.toml`
+2. **Display name** *(optional)*: defaults to the file or parent folder name
+3. **Format**: `auto` (detects by extension/content) or one of `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, `jsonc`
+4. **Reload command** *(optional)*: e.g. `hyprctl reload` or `pkill -USR1 myapp`
+
+Registrations are saved in `~/.config/omarchy/dotfiles-manager.json`. For custom labels, sliders, sections, and visual controls on your own dotfiles, see the [Custom Schemas Guide](CUSTOM_SCHEMAS.md).
+
+---
+
+## 8. Troubleshooting
+
+- **Plugin doesn't appear in the bar**: Run `omarchy plugin validate ~/.config/omarchy/plugins/mtd3v.dotfiles` and check for errors, then re-add with `omarchy bar put mtd3v.dotfiles --section right`.
+- **An installed app isn't listed**: Confirm its binary is in `$PATH` (or its config file exists) and check whether its preset ID was added to `hiddenPresets` in `~/.config/omarchy/dotfiles-manager.json`.
+- **Verify engine output directly**: Run `python3 ~/.config/omarchy/plugins/mtd3v.dotfiles/dotfiles_engine.py list` to inspect the exact JSON catalog returned to the QML frontend.

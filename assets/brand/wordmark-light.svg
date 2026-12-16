@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160" fill="none">
+  <defs>
+    <linearGradient id="wl-bg" x1="16" y1="16" x2="144" y2="144" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A2234"/>
+      <stop offset="100%" stop-color="#0B0F19"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Emblem -->
+  <rect x="16" y="16" width="128" height="128" rx="30" fill="url(#wl-bg)"/>
+  <!-- Track 1 -->
+  <line x1="42" y1="54" x2="118" y2="54" stroke="#243049" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="69" cy="54" r="9.5" fill="#101624" stroke="#7AA2F7" stroke-width="3.2"/>
+  <circle cx="69" cy="54" r="3" fill="#E6EDF7"/>
+  <!-- Track 2 -->
+  <line x1="42" y1="80" x2="118" y2="80" stroke="#243049" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="94" cy="80" r="9.5" fill="#101624" stroke="#00D2FF" stroke-width="3.2"/>
+  <circle cx="94" cy="80" r="3" fill="#E6EDF7"/>
+  <!-- Track 3 -->
+  <line x1="42" y1="106" x2="118" y2="106" stroke="#243049" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="80" cy="106" r="9.5" fill="#101624" stroke="#7AA2F7" stroke-width="3.2"/>
+  <circle cx="80" cy="106" r="3" fill="#E6EDF7"/>
+
+  <!-- Wordmark -->
+  <text x="176" y="92" fill="#0B0F19" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="68" font-weight="700" letter-spacing="-2.2">omadots</text>
+  <text x="179" y="124" fill="#475569" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="500" letter-spacing="0.3">Visual dotfiles settings hub for Omarchy</text>
+</svg>
