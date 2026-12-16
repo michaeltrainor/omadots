@@ -87,18 +87,19 @@ CursorSurface {
     root.valueCommitted(root.itemKey, Model.formatNumericValue(next, itemType), root.itemType, root.itemOccurrence)
   }
 
-  // PanelSlider commits a new value on every wheel notch. Scrolling the
-  // panel while the pointer rests on a slider must move the list instead.
-  function scrollEnclosingList(event) {
-    var item = root.parent
-    while (item) {
-      if (item instanceof Flickable) {
-        Commons.Util.wheelScroll(item, event, Style.spacing.popupRowHeight * 3)
-        return
-      }
-      item = item.parent
+  function commitTypedNumber(raw) {
+    var cleaned = String(raw).trim().replace(",", ".")
+    var parsed = Number(cleaned)
+    if (cleaned === "" || isNaN(parsed)) {
+      numField.text = Model.formatNumericValue(root.liveNumeric, root.itemType)
+      return
     }
-    event.accepted = true
+    if (typeof itemData.min === "number") parsed = Math.max(itemData.min, parsed)
+    if (typeof itemData.max === "number") parsed = Math.min(itemData.max, parsed)
+    if (itemType === "int") parsed = Math.round(parsed)
+    else parsed = Math.round(parsed * 1000) / 1000
+    liveNumeric = parsed
+    root.valueCommitted(root.itemKey, Model.formatNumericValue(parsed, root.itemType), root.itemType, root.itemOccurrence)
   }
 
   function activateFromKeyboard() {
@@ -107,6 +108,9 @@ CursorSurface {
       root.valueCommitted(root.itemKey, nextVal ? "true" : "false", "bool", root.itemOccurrence)
     } else if (showChoice) {
       root.cycleChoice(1)
+    } else if (showSlider) {
+      numField.forceActiveFocus()
+      numField.selectAll()
     } else if (showDropdown && selectLoader.item) {
       selectLoader.item.toggle()
     } else if (textLoader.item) {
@@ -202,24 +206,38 @@ CursorSurface {
         }
       }
 
-      // Numeric slider readout badge on right
-      BorderSurface {
+      // Typed value. Scrolling does not change it; Enter or leaving the field does.
+      TextField {
+        id: numField
         visible: root.showSlider
-        implicitWidth: numReadout.implicitWidth + Style.space(10)
-        implicitHeight: numReadout.implicitHeight + Style.space(4)
-        radius: Style.cornerRadius
-        color: Qt.rgba(root.brandAccent.r, root.brandAccent.g, root.brandAccent.b, 0.14)
-        borderSpec: Border.controlSpec("normal", root.fg, root.brandAccent)
+        enabled: !root.busy
+        implicitWidth: Style.space(72)
+        horizontalAlignment: Text.AlignHCenter
+        verticalPadding: Style.space(2)
+        foreground: root.fg
+        inputMethodHints: Qt.ImhFormattedNumbersOnly
+        onActiveFocusChanged: {
+          if (root._inputFocused !== activeFocus) {
+            root._inputFocused = activeFocus
+            root.editingFocusChanged(activeFocus)
+          }
+          if (activeFocus) selectAll()
+        }
+        onEditingFinished: {
+          var shown = Model.formatNumericValue(root.liveNumeric, root.itemType)
+          if (text.trim() !== shown) root.commitTypedNumber(text)
+        }
+        Keys.onEscapePressed: function(event) {
+          text = Model.formatNumericValue(root.liveNumeric, root.itemType)
+          focus = false
+          event.accepted = true
+        }
 
-        Text {
-          id: numReadout
-          textFormat: Text.PlainText
-          anchors.centerIn: parent
-          text: Commons.I18n.formatNumber(root.liveNumeric, root.itemType === "float" ? 2 : 0)
-          color: root.fg
-          font.family: Style.font.family
-          font.pixelSize: Style.font.caption
-          font.bold: true
+        Binding {
+          target: numField
+          property: "text"
+          when: !numField.activeFocus
+          value: Model.formatNumericValue(root.liveNumeric, root.itemType)
         }
       }
     }
@@ -253,38 +271,21 @@ CursorSurface {
         onClicked: root.nudgeNumeric(-root.numericStep)
       }
 
-      Item {
+      ValueSlider {
         Layout.fillWidth: true
-        implicitHeight: slider.implicitHeight
-
-        PanelSlider {
-          id: slider
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          bar: root.bar
-          fillColor: root.brandAccent
-          knobColor: root.brandAccent
-          value: Number(root.itemData && root.itemData.value || 0)
-          minimum: root.useSlider ? Number(root.itemData.min) : 0
-          maximum: root.useSlider ? Number(root.itemData.max) : 100
-          step: root.numericStep
-          integer: root.itemType === "int"
-          onMoved: function(v) { root.liveNumeric = v }
-          onReleased: function(v) {
-            var finalVal = root.itemType === "int" ? Math.round(v) : (Math.round(v * 1000) / 1000)
-            root.liveNumeric = finalVal
-            root.valueCommitted(root.itemKey, Model.formatNumericValue(finalVal, root.itemType), root.itemType, root.itemOccurrence)
-          }
-        }
-
-        // Above the slider so the wheel never reaches it. No buttons, so a
-        // press and drag still move the knob.
-        MouseArea {
-          anchors.fill: parent
-          z: 1
-          acceptedButtons: Qt.NoButton
-          onWheel: function(wheel) { root.scrollEnclosingList(wheel) }
+        bar: root.bar
+        fillColor: root.brandAccent
+        knobColor: root.brandAccent
+        value: Number(root.itemData && root.itemData.value || 0)
+        minimum: root.useSlider ? Number(root.itemData.min) : 0
+        maximum: root.useSlider ? Number(root.itemData.max) : 100
+        step: root.numericStep
+        integer: root.itemType === "int"
+        onMoved: function(v) { root.liveNumeric = v }
+        onReleased: function(v) {
+          var finalVal = root.itemType === "int" ? Math.round(v) : (Math.round(v * 1000) / 1000)
+          root.liveNumeric = finalVal
+          root.valueCommitted(root.itemKey, Model.formatNumericValue(finalVal, root.itemType), root.itemType, root.itemOccurrence)
         }
       }
 
