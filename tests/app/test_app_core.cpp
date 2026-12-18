@@ -1,15 +1,12 @@
 #include <QtTest/QtTest>
 #include <QDir>
 #include <QFile>
-#include <QQmlApplicationEngine>
-#include <QQmlContext>
-#include <QQuickStyle>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 
+#include "AgentClient.h"
 #include "CommandRunner.h"
 #include "EngineClient.h"
-#include "GrokClient.h"
 #include "SingleInstance.h"
 #include "ThemeController.h"
 
@@ -27,7 +24,7 @@ private slots:
         QCOMPARE(theme.parseColorOr("#00D2FF", QColor("#123456")), QColor("#00D2FF"));
     }
 
-    void testGrokFenceExtraction() {
+    void testAgentFenceExtractionAndProcessRun() {
         const QString reply = QStringLiteral(
             "Disable animations for faster switching.\n\n"
             "```omadots-plan\n"
@@ -39,12 +36,24 @@ private slots:
             "```\n"
         );
         QString cleaned;
-        const QVariantMap parsed = GrokClient::extractJsonFence(reply, &cleaned);
+        const QVariantMap parsed = AgentClient::extractJsonFence(reply, &cleaned);
         QCOMPARE(parsed.value("title").toString(), QStringLiteral("Snappy Desktop"));
         QCOMPARE(parsed.value("changes").toList().size(), 1);
         QCOMPARE(parsed.value("links").toList().size(), 1);
         QVERIFY(!cleaned.contains("omadots-plan"));
         QVERIFY(cleaned.contains("Disable animations"));
+
+        // End-to-end headless AgentClient subprocess test using python3 to simulate an Omarchy agent
+        AgentClient agent;
+        QSignalSpy planSpy(&agent, &AgentClient::planExtracted);
+        const QString pyOut = QStringLiteral("print('''Turn off animations.\n```omadots-plan\n{\"title\":\"Fast\",\"changes\":[{\"configId\":\"hyprland-look\",\"key\":\"animations.enabled\",\"proposedValue\":false,\"type\":\"bool\"}]}\n```''')");
+        agent.runResolved(QStringLiteral("chat"), QStringLiteral("Make it faster"),
+                          QStringLiteral("MockAgent"), {QStringLiteral("python3"), QStringLiteral("-c"), pyOut});
+        QVERIFY(planSpy.wait(4000));
+        QCOMPARE(planSpy.count(), 1);
+        const QVariantMap plan = planSpy.takeFirst().at(0).toMap();
+        QCOMPARE(plan.value("title").toString(), QStringLiteral("Fast"));
+        QCOMPARE(agent.messages().size(), 2);
     }
 
     void testEngineClientServeRoundtrip() {
@@ -89,13 +98,13 @@ private slots:
         SingleInstance client(sock);
         QVariantMap route;
         route.insert("page", "updates");
-        route.insert("openGrok", true);
+        route.insert("openAgent", true);
         QVERIFY(client.sendToRunningInstance(route));
         QVERIFY(linkSpy.wait(2000));
         QCOMPARE(linkSpy.count(), 1);
         const QVariantMap received = linkSpy.takeFirst().at(0).toMap();
         QCOMPARE(received.value("page").toString(), QStringLiteral("updates"));
-        QVERIFY(received.value("openGrok").toBool());
+        QVERIFY(received.value("openAgent").toBool());
     }
 };
 

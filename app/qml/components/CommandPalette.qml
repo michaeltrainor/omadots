@@ -14,7 +14,7 @@ Rectangle {
     signal searchRequested(string query)
     signal configSelected(string configId, string focusKey)
     signal actionTriggered(var actionObj)
-    signal askGrokRequested(string prompt)
+    signal askAgentRequested(string prompt)
     signal closed()
 
     visible: open
@@ -91,7 +91,7 @@ Rectangle {
                         if (root.results.length > 0 && root.cursor < root.results.length) {
                             root.activateResult(root.results[root.cursor])
                         } else if (text.trim() !== "") {
-                            root.askGrokRequested(text.trim())
+                            root.askAgentRequested(text.trim())
                             root.closed()
                         }
                     }
@@ -131,7 +131,7 @@ Rectangle {
                         Layout.fillWidth: true
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        text: "Ask Grok: \"" + root.query.trim() + "\""
+                        text: "Ask Omarchy Agent: \"" + root.query.trim() + "\""
                         color: Theme.fg
                         font.pixelSize: 13
                         font.bold: true
@@ -144,7 +144,7 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        root.askGrokRequested(root.query.trim())
+                        root.askAgentRequested(root.query.trim())
                         root.closed()
                     }
                 }

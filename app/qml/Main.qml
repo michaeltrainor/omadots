@@ -17,7 +17,7 @@ ApplicationWindow {
 
     // App state
     property string activePage: "overview" // "overview" | "settings" | "updates" | "discover" | "bundles"
-    property bool grokOpen: true
+    property bool agentOpen: true
     property bool paletteOpen: false
     property string paletteInitialQuery: ""
 
@@ -38,12 +38,11 @@ ApplicationWindow {
     property bool discoverLoaded: false
     property var bundlesList: []
     property var searchResults: []
-    property var aiConfig: ({ baseUrl: "https://api.x.ai/v1", model: "grok-4-fast", hasApiKey: false })
 
-    // Pending Grok actions waiting for fresh context from Engine
-    property string _pendingGrokMode: "" // "ask" | "audit"
-    property string _pendingGrokPrompt: ""
-    property string _pendingSchemaTargetLabel: ""
+    // Pending Omarchy Agent actions waiting for context & resolved argv from Engine
+    property string _pendingAgentMode: "" // "ask" | "audit" | "schema"
+    property string _pendingAgentDisplay: ""
+    property string _pendingAgentFullPrompt: ""
 
     // Toast feedback
     property string toastText: ""
@@ -80,7 +79,7 @@ ApplicationWindow {
         Engine.call("updates", ["updates-overview"])
         Engine.call("pins", ["pins"])
         Engine.call("bundles", ["bundles"])
-        Engine.call("ai-config-get", ["ai-config-get", "--include-secret"])
+        Engine.call("agents-list", ["agents-list"])
     }
 
     function openConfig(cfgId, focusKey, includeAll) {
@@ -104,32 +103,34 @@ ApplicationWindow {
         }
     }
 
-    function triggerGrokAsk(promptText) {
-        grokOpen = true
-        _pendingGrokMode = "ask"
-        _pendingGrokPrompt = String(promptText || "")
+    function triggerAgentAsk(promptText) {
+        agentOpen = true
+        _pendingAgentMode = "ask"
+        _pendingAgentDisplay = String(promptText || "")
         var focusId = (activePage === "settings" && currentConfig) ? String(currentConfig.id) : ""
-        Engine.call("grok-context", focusId ? ["grok-context", "--focus", focusId] : ["grok-context"])
+        Engine.call("agent-context", focusId ? ["agent-context", "--focus", focusId] : ["agent-context"])
     }
 
-    function triggerGrokAudit() {
-        grokOpen = true
-        _pendingGrokMode = "audit"
-        _pendingGrokPrompt = ""
+    function triggerAgentAudit() {
+        agentOpen = true
+        _pendingAgentMode = "audit"
+        _pendingAgentDisplay = "Audit desktop performance & efficiency"
         var focusId = (activePage === "settings" && currentConfig) ? String(currentConfig.id) : ""
-        Engine.call("grok-context", focusId ? ["grok-context", "--focus", focusId] : ["grok-context"])
+        Engine.call("agent-context", focusId ? ["agent-context", "--focus", focusId] : ["agent-context"])
     }
 
-    function triggerGrokSchemaForPath(pathStr, labelStr) {
-        grokOpen = true
-        _pendingSchemaTargetLabel = labelStr || pathStr
-        Engine.call("grok-schema-prompt", ["grok-schema-prompt", "--path", String(pathStr)])
+    function triggerAgentSchemaForPath(pathStr, labelStr) {
+        agentOpen = true
+        _pendingAgentMode = "schema"
+        _pendingAgentDisplay = "Generate curated visual controls for " + (labelStr || pathStr)
+        Engine.call("agent-schema-prompt", ["agent-schema-prompt", "--path", String(pathStr)])
     }
 
-    function triggerGrokSchemaForId(cfgId, labelStr) {
-        grokOpen = true
-        _pendingSchemaTargetLabel = labelStr || cfgId
-        Engine.call("grok-schema-prompt", ["grok-schema-prompt", "--id", String(cfgId)])
+    function triggerAgentSchemaForId(cfgId, labelStr) {
+        agentOpen = true
+        _pendingAgentMode = "schema"
+        _pendingAgentDisplay = "Generate curated visual controls for " + (labelStr || cfgId)
+        Engine.call("agent-schema-prompt", ["agent-schema-prompt", "--id", String(cfgId)])
     }
 
     function handleDeepLink(route) {
@@ -143,10 +144,11 @@ ApplicationWindow {
             paletteInitialQuery = String(route.search)
             paletteOpen = true
         }
-        if (route.openGrok) {
-            grokOpen = true
-            if (route.grokPrompt && String(route.grokPrompt) !== "") {
-                triggerGrokAsk(String(route.grokPrompt))
+        if (route.openAgent || route.openGrok) {
+            agentOpen = true
+            var pr = String(route.agentPrompt || route.grokPrompt || "")
+            if (pr !== "") {
+                triggerAgentAsk(pr)
             }
         }
         if (route.runUpdate) {
@@ -165,7 +167,7 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+G"
-        onActivated: win.grokOpen = !win.grokOpen
+        onActivated: win.agentOpen = !win.agentOpen
     }
     Shortcut {
         sequence: "Ctrl+R"
@@ -245,8 +247,8 @@ ApplicationWindow {
             } else if (opTag === "bundles") {
                 win.bundlesList = Array.isArray(payload.bundles) ? payload.bundles : []
             } else if (opTag === "validate-plan") {
-                grokDrawer.validatedPlan = {
-                    title: win._pendingPlanTitle || "Grok Optimization Plan",
+                agentDrawer.validatedPlan = {
+                    title: win._pendingPlanTitle || "Agent Optimization Plan",
                     changes: Array.isArray(payload.changes) ? payload.changes : []
                 }
             } else if (opTag === "apply-plan") {
@@ -261,25 +263,34 @@ ApplicationWindow {
                 win.refreshAll()
             } else if (opTag === "search") {
                 win.searchResults = Array.isArray(payload.results) ? payload.results : []
-            } else if (opTag === "ai-config-get" || opTag === "ai-config-set") {
-                win.aiConfig = payload
-                Grok.applyConfig(payload)
-                if (opTag === "ai-config-set") {
-                    Engine.call("ai-config-get", ["ai-config-get", "--include-secret"])
-                    win.showToast("Saved Grok configuration", false)
+            } else if (opTag === "agents-list" || opTag === "agent-select") {
+                Agent.applyAgentInfo(payload)
+                if (opTag === "agent-select") {
+                    win.showToast("Active agent: " + String(payload.effectiveAgentName || "Auto"), false)
                 }
-            } else if (opTag === "grok-context") {
-                if (win._pendingGrokMode === "audit") {
-                    Grok.runPerformanceAudit(payload)
-                } else if (win._pendingGrokMode === "ask" && win._pendingGrokPrompt !== "") {
-                    Grok.ask(win._pendingGrokPrompt, payload)
+            } else if (opTag === "agent-context") {
+                if (payload.agents) Agent.applyAgentInfo(payload.agents)
+                var fullPrompt = ""
+                if (win._pendingAgentMode === "audit") {
+                    fullPrompt = Agent.composeAuditPrompt(payload)
+                } else if (win._pendingAgentMode === "ask") {
+                    fullPrompt = Agent.composeChatPrompt(win._pendingAgentDisplay, payload)
                 }
-                win._pendingGrokMode = ""
-                win._pendingGrokPrompt = ""
-            } else if (opTag === "grok-schema-prompt") {
-                Grok.generateSchema(String(payload.prompt || ""), win._pendingSchemaTargetLabel)
+                if (fullPrompt !== "") {
+                    win._pendingAgentFullPrompt = fullPrompt
+                    Engine.call("agent-exec-spec", ["agent-exec-spec", "--agent", Agent.preferredAgent, "--prompt", fullPrompt])
+                }
+            } else if (opTag === "agent-schema-prompt") {
+                win._pendingAgentFullPrompt = String(payload.prompt || "")
+                Engine.call("agent-exec-spec", ["agent-exec-spec", "--agent", Agent.preferredAgent, "--prompt", win._pendingAgentFullPrompt])
+            } else if (opTag === "agent-exec-spec") {
+                var runMode = win._pendingAgentMode === "schema" ? "schema" : "chat"
+                Agent.runResolved(runMode, win._pendingAgentDisplay, String(payload.agentName || Agent.activeAgentName), payload.headlessArgv || [])
+                win._pendingAgentMode = ""
+                win._pendingAgentDisplay = ""
+                win._pendingAgentFullPrompt = ""
             } else if (opTag === "install-schema") {
-                win.showToast("Installed Grok controls for " + String(payload.id || "app"), false)
+                win.showToast("Installed curated controls for " + String(payload.id || "app"), false)
                 Engine.call("list", ["list"])
                 if (payload.id) win.openConfig(String(payload.id), "", false)
             }
@@ -289,9 +300,9 @@ ApplicationWindow {
     property string _pendingPlanTitle: ""
 
     Connections {
-        target: Grok
+        target: Agent
         function onPlanExtracted(rawPlan) {
-            win._pendingPlanTitle = String(rawPlan && rawPlan.title || "Grok Recommendations")
+            win._pendingPlanTitle = String(rawPlan && rawPlan.title || "Agent Recommendations")
             Engine.call("validate-plan", ["validate-plan", "--json", Engine.toJsonString(rawPlan)])
         }
         function onSchemaGenerated(rawSchemaPayload) {
@@ -518,22 +529,22 @@ ApplicationWindow {
                     }
                 }
 
-                // Bottom Grok Toggle Pill
+                // Bottom Omarchy Agent Toggle Pill
                 Rectangle {
                     Layout.fillWidth: true
                     height: 38
                     radius: 10
-                    color: win.grokOpen ? Theme.withAlpha(Theme.accentSecondary, 0.20) : Theme.surfaceElevated
+                    color: win.agentOpen ? Theme.withAlpha(Theme.accentSecondary, 0.20) : Theme.surfaceElevated
                     border.width: 1
-                    border.color: win.grokOpen ? Theme.accentSecondary : Theme.border
+                    border.color: win.agentOpen ? Theme.accentSecondary : Theme.border
 
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8
                         Text { text: "\u{F0674}"; color: Theme.accentSecondary; font.family: Theme.monoFamily; font.pixelSize: 15 }
-                        Text { Layout.fillWidth: true; text: "Grok Assistant"; color: Theme.fg; font.pixelSize: 13; font.bold: true }
+                        Text { Layout.fillWidth: true; text: "Omarchy Agent"; color: Theme.fg; font.pixelSize: 13; font.bold: true }
                         Text { text: "Ctrl+G"; color: Theme.fgMuted; font.family: Theme.monoFamily; font.pixelSize: 10 }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.grokOpen = !win.grokOpen }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.agentOpen = !win.agentOpen }
                 }
             }
         }
@@ -555,7 +566,7 @@ ApplicationWindow {
                 busy: Engine.busy
                 onOpenConfig: function(cid, key) { win.openConfig(cid, key, false) }
                 onOpenPage: function(p) { win.openPage(p) }
-                onOpenGrokAudit: win.triggerGrokAudit()
+                onOpenAgentAudit: win.triggerAgentAudit()
                 onRunQuickUpdate: {
                     win.openPage("updates")
                     Runner.runCommand("Update Omarchy & System Packages", ["omarchy", "update", "-y"])
@@ -603,11 +614,11 @@ ApplicationWindow {
                 onPinSettingRequested: function(cid, key, shouldPin) {
                     Engine.call(shouldPin ? "pin" : "unpin", [shouldPin ? "pin" : "unpin", "--id", cid, "--key", key])
                 }
-                onOptimizeWithGrokRequested: function(cid, cname) {
-                    win.triggerGrokAsk("Review my settings in " + cname + " (" + cid + ") and recommend more efficient, responsive, or ergonomic values with an omadots-plan.")
+                onOptimizeWithAgentRequested: function(cid, cname) {
+                    win.triggerAgentAsk("Review my settings in " + cname + " (" + cid + ") and recommend more efficient, responsive, or ergonomic values with an omadots-plan.")
                 }
-                onGenerateSchemaWithGrokRequested: function(cid, cname) {
-                    win.triggerGrokSchemaForId(cid, cname)
+                onGenerateSchemaWithAgentRequested: function(cid, cname) {
+                    win.triggerAgentSchemaForId(cid, cname)
                 }
             }
 
@@ -632,7 +643,7 @@ ApplicationWindow {
                     if (rel !== "") { argv.push("--reload"); argv.push(rel) }
                     Engine.call("add", argv)
                 }
-                onGrokCurateRequested: function(p, n) { win.triggerGrokSchemaForPath(p, n) }
+                onAgentCurateRequested: function(p, n) { win.triggerAgentSchemaForPath(p, n) }
             }
 
             BundlesView {
@@ -646,30 +657,29 @@ ApplicationWindow {
         }
 
         // ---------------------------------------------------------------------
-        // RIGHT GROK ASSISTANT PANEL
+        // RIGHT OMARCHY AGENT ASSISTANT PANEL
         // ---------------------------------------------------------------------
-        GrokPanel {
-            id: grokDrawer
-            visible: win.grokOpen
+        AgentPanel {
+            id: agentDrawer
+            visible: win.agentOpen
             Layout.preferredWidth: 390
             Layout.fillHeight: true
-            aiConfig: win.aiConfig
             activeContextLabel: (win.activePage === "settings" && win.currentConfig)
                 ? String(win.currentConfig.name)
                 : "All Omarchy & Installed Apps"
-            onAskSubmitted: function(prompt) { win.triggerGrokAsk(prompt) }
-            onAuditRequested: win.triggerGrokAudit()
+            onAskSubmitted: function(prompt) { win.triggerAgentAsk(prompt) }
+            onAuditRequested: win.triggerAgentAudit()
             onApplyPlanRequested: function(title, changes) {
                 var plan = { title: title, changes: changes }
-                Engine.call("apply-plan", ["apply-plan", "--source", "grok", "--title", title, "--json", Engine.toJsonString(plan)])
+                Engine.call("apply-plan", ["apply-plan", "--source", Agent.activeAgentId || "agent", "--title", title, "--json", Engine.toJsonString(plan)])
             }
             onJumpToSetting: function(cid, key) { win.openConfig(cid, key, false) }
-            onSaveAiConfigRequested: function(key, url, mdl) {
-                var argv = ["ai-config-set", "--base-url", url, "--model", mdl]
-                if (key !== "") { argv.push("--api-key"); argv.push(key) }
-                Engine.call("ai-config-set", argv)
+            onSelectAgentRequested: function(aid) {
+                Engine.call("agent-select", ["agent-select", "--agent", aid])
             }
-            onCloseRequested: win.grokOpen = false
+            onRefreshAgentsRequested: Engine.call("agents-list", ["agents-list"])
+            onOpenTerminalRequested: function(prompt) { Agent.openInTerminal(prompt) }
+            onCloseRequested: win.agentOpen = false
         }
     }
 
@@ -684,7 +694,7 @@ ApplicationWindow {
             win.openPage("updates")
             Runner.runCommand(String(act.title || "Action"), act.argv || [])
         }
-        onAskGrokRequested: function(q) { win.triggerGrokAsk(q) }
+        onAskAgentRequested: function(q) { win.triggerAgentAsk(q) }
         onClosed: win.paletteOpen = false
     }
 

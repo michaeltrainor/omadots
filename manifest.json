@@ -5,7 +5,7 @@
   "version": "2.0.0",
   "author": "mtd3v",
   "license": "MIT",
-  "description": "Quick-access Omarchy bar shortcut menu for updates, pinned settings, and launching the standalone Omadots Settings Hub with built-in Grok AI.",
+  "description": "Quick-access Omarchy bar shortcut menu for updates, pinned settings, and launching the standalone Omadots Settings Hub powered by Omarchy Agents.",
   "kinds": [
     "bar-widget"
   ],

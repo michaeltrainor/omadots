@@ -234,11 +234,11 @@ Panel {
             spacing: Style.space(4)
 
             PanelActionButton {
-              iconText: "\u{F0674}" // md-auto_fix (Ask Grok)
-              tooltipText: Model.sanitizePlain(strings.t("action.askGrok"), 60)
+              iconText: "\u{F0674}" // md-auto_fix (Ask Omarchy Agent)
+              tooltipText: Model.sanitizePlain(strings.t("action.askAgent"), 60)
               foreground: Commons.Color.accent
               bordered: true
-              onClicked: root.launchApp(["--ask-grok"])
+              onClicked: root.launchApp(["--ask-agent"])
             }
             PanelActionButton {
               iconText: "\u{F0450}" // md-refresh
@@ -417,10 +417,10 @@ Panel {
 
           Button {
             iconText: "\u{F0674}"
-            text: Model.sanitizePlain(strings.t("action.askGrok"), 30)
+            text: Model.sanitizePlain(strings.t("action.askAgent"), 30)
             foreground: Commons.Color.accent
             bordered: true
-            onClicked: root.launchApp(["--ask-grok"])
+            onClicked: root.launchApp(["--ask-agent"])
           }
         }
 

@@ -11,7 +11,7 @@ ScrollView {
 
     signal refreshRequested()
     signal quickAddRequested(string path, string name, string format, string reloadCmd)
-    signal grokCurateRequested(string path, string name)
+    signal agentCurateRequested(string path, string name)
 
     clip: true
     contentWidth: availableWidth
@@ -30,7 +30,7 @@ ScrollView {
                 spacing: 3
                 Text { text: "Discover Apps & Dotfiles"; color: Theme.fg; font.pixelSize: 20; font.bold: true }
                 Text {
-                    text: "Safely scans ~/.config (skipping secrets, tokens & caches). Add directly or let Grok generate curated visual controls."
+                    text: "Safely scans ~/.config (skipping secrets, tokens & caches). Add directly or let your Omarchy Agent generate curated visual controls."
                     color: Theme.fgMuted; font.pixelSize: 12; wrapMode: Text.WordWrap; width: parent.width
                 }
             }
@@ -149,10 +149,10 @@ ScrollView {
                         implicitWidth: gcT.implicitWidth + 18; implicitHeight: 30; radius: 8
                         color: Theme.withAlpha(Theme.accentSecondary, 0.16)
                         border.width: 1; border.color: Theme.withAlpha(Theme.accentSecondary, 0.5)
-                        Text { id: gcT; anchors.centerIn: parent; text: "✨ Curate with Grok"; color: Theme.accentSecondary; font.pixelSize: 11; font.bold: true }
+                        Text { id: gcT; anchors.centerIn: parent; text: "✨ Curate with Agent"; color: Theme.accentSecondary; font.pixelSize: 11; font.bold: true }
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                            onClicked: root.grokCurateRequested(String(cCard.modelData.path || ""), String(cCard.modelData.name || ""))
+                            onClicked: root.agentCurateRequested(String(cCard.modelData.path || ""), String(cCard.modelData.name || ""))
                         }
                     }
 

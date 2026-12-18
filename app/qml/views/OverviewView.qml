@@ -14,7 +14,7 @@ ScrollView {
 
     signal openConfig(string configId, string focusKey)
     signal openPage(string pageName)
-    signal openGrokAudit()
+    signal openAgentAudit()
     signal applyLocalRec(var rec)
     signal setSetting(string configId, string key, string value, string valueType)
     signal runQuickUpdate()
@@ -72,9 +72,9 @@ ScrollView {
                     anchors.centerIn: parent
                     spacing: 8
                     Text { text: "\u{F0674}"; color: Theme.accentSecondary; font.family: Theme.monoFamily; font.pixelSize: 15 }
-                    Text { text: "Audit with Grok"; color: Theme.accentSecondary; font.pixelSize: 13; font.bold: true }
+                    Text { text: "Audit with Agent"; color: Theme.accentSecondary; font.pixelSize: 13; font.bold: true }
                 }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openGrokAudit() }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openAgentAudit() }
             }
         }
 

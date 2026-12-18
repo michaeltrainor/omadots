@@ -14,7 +14,7 @@
   },
   "action": {
     "openApp": "Open Omadots Settings",
-    "askGrok": "Ask Grok AI",
+    "askAgent": "Ask Agent",
     "updateNow": "Update System",
     "updatesHub": "Updates & Snapshots",
     "nextWallpaper": "Next Wallpaper",
