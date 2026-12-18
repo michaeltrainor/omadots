@@ -12,7 +12,7 @@ Item {
 
     signal picked(string value)
 
-    implicitWidth: parent ? parent.width : 360
+    implicitWidth: mode === "position" ? pad.implicitWidth : chips.implicitWidth
     implicitHeight: mode === "position" ? pad.implicitHeight : chips.implicitHeight
     height: implicitHeight
 
@@ -37,137 +37,138 @@ Item {
         id: pad
         visible: root.mode === "position"
         columns: 3
-        rowSpacing: 6
-        columnSpacing: 6
+        rowSpacing: 4
+        columnSpacing: 4
 
-        Item { width: 64; height: 28 }
+        Item { width: 58; height: 24 }
         Rectangle {
-            width: 64; height: 28; radius: 7
+            width: 58; height: 24; radius: Theme.radiusSm
             property bool active: root.value === "top"
-            color: active ? Theme.withAlpha(root.accent, 0.22) : Theme.surfaceElevated
-            border.width: 1
-            border.color: active ? root.accent : Theme.border
+            color: active ? Theme.accent : Theme.darkBg
+            border.width: 1; border.color: active ? Theme.accent : Theme.border
             Text {
                 anchors.centerIn: parent; textFormat: Text.PlainText
-                text: root.labelFor("top"); color: parent.active ? Theme.fg : Theme.fgMuted
-                font.pixelSize: 12; font.bold: parent.active
+                text: root.labelFor("top"); color: parent.active ? Theme.onAccent : Theme.fgSecondary
+                font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: parent.active
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.choose("top") }
         }
-        Item { width: 64; height: 28 }
+        Item { width: 58; height: 24 }
 
         Rectangle {
-            width: 64; height: 28; radius: 7
+            width: 58; height: 24; radius: Theme.radiusSm
             property bool active: root.value === "left"
-            color: active ? Theme.withAlpha(root.accent, 0.22) : Theme.surfaceElevated
-            border.width: 1
-            border.color: active ? root.accent : Theme.border
+            color: active ? Theme.accent : Theme.darkBg
+            border.width: 1; border.color: active ? Theme.accent : Theme.border
             Text {
                 anchors.centerIn: parent; textFormat: Text.PlainText
-                text: root.labelFor("left"); color: parent.active ? Theme.fg : Theme.fgMuted
-                font.pixelSize: 12; font.bold: parent.active
+                text: root.labelFor("left"); color: parent.active ? Theme.onAccent : Theme.fgSecondary
+                font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: parent.active
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.choose("left") }
         }
 
-        // Mini screen preview
         Rectangle {
-            width: 64; height: 28; radius: 6
-            color: Theme.bg
-            border.width: 1; border.color: Theme.borderStrong
-            Rectangle { visible: root.value === "top"; anchors.top: parent.top; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 3; radius: 1.5; color: root.accent }
-            Rectangle { visible: root.value === "bottom"; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 3; radius: 1.5; color: root.accent }
-            Rectangle { visible: root.value === "left"; anchors.left: parent.left; anchors.leftMargin: 4; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 14; radius: 1.5; color: root.accent }
-            Rectangle { visible: root.value === "right"; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 14; radius: 1.5; color: root.accent }
+            width: 58; height: 24; radius: Theme.radiusSm
+            color: Theme.darkerBg; border.width: 1; border.color: Theme.border
+            Rectangle { visible: root.value === "top"; anchors.top: parent.top; anchors.topMargin: 3; anchors.horizontalCenter: parent.horizontalCenter; width: 24; height: 2.5; color: Theme.accent }
+            Rectangle { visible: root.value === "bottom"; anchors.bottom: parent.bottom; anchors.bottomMargin: 3; anchors.horizontalCenter: parent.horizontalCenter; width: 24; height: 2.5; color: Theme.accent }
+            Rectangle { visible: root.value === "left"; anchors.left: parent.left; anchors.leftMargin: 3; anchors.verticalCenter: parent.verticalCenter; width: 2.5; height: 12; color: Theme.accent }
+            Rectangle { visible: root.value === "right"; anchors.right: parent.right; anchors.rightMargin: 3; anchors.verticalCenter: parent.verticalCenter; width: 2.5; height: 12; color: Theme.accent }
         }
 
         Rectangle {
-            width: 64; height: 28; radius: 7
+            width: 58; height: 24; radius: Theme.radiusSm
             property bool active: root.value === "right"
-            color: active ? Theme.withAlpha(root.accent, 0.22) : Theme.surfaceElevated
-            border.width: 1
-            border.color: active ? root.accent : Theme.border
+            color: active ? Theme.accent : Theme.darkBg
+            border.width: 1; border.color: active ? Theme.accent : Theme.border
             Text {
                 anchors.centerIn: parent; textFormat: Text.PlainText
-                text: root.labelFor("right"); color: parent.active ? Theme.fg : Theme.fgMuted
-                font.pixelSize: 12; font.bold: parent.active
+                text: root.labelFor("right"); color: parent.active ? Theme.onAccent : Theme.fgSecondary
+                font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: parent.active
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.choose("right") }
         }
 
-        Item { width: 64; height: 28 }
+        Item { width: 58; height: 24 }
         Rectangle {
-            width: 64; height: 28; radius: 7
+            width: 58; height: 24; radius: Theme.radiusSm
             property bool active: root.value === "bottom"
-            color: active ? Theme.withAlpha(root.accent, 0.22) : Theme.surfaceElevated
-            border.width: 1
-            border.color: active ? root.accent : Theme.border
+            color: active ? Theme.accent : Theme.darkBg
+            border.width: 1; border.color: active ? Theme.accent : Theme.border
             Text {
                 anchors.centerIn: parent; textFormat: Text.PlainText
-                text: root.labelFor("bottom"); color: parent.active ? Theme.fg : Theme.fgMuted
-                font.pixelSize: 12; font.bold: parent.active
+                text: root.labelFor("bottom"); color: parent.active ? Theme.onAccent : Theme.fgSecondary
+                font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: parent.active
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.choose("bottom") }
         }
-        Item { width: 64; height: 28 }
+        Item { width: 58; height: 24 }
     }
 
-    Flow {
+    // Crisp joined segmented strip
+    Rectangle {
         id: chips
         visible: root.mode !== "position"
-        width: parent.width
-        spacing: 6
+        implicitWidth: chipRow.implicitWidth + 4
+        implicitHeight: 28
+        radius: Theme.radius
+        color: Theme.darkerBg
+        border.width: 1
+        border.color: Theme.border
 
-        Repeater {
-            model: root.options || []
+        Row {
+            id: chipRow
+            anchors.centerIn: parent
+            spacing: 2
 
-            Rectangle {
-                id: chip
-                required property var modelData
-                readonly property string tok: root.optVal(modelData)
-                readonly property bool selected: tok === root.value
-                readonly property string sw: root.optSwatch(modelData)
+            Repeater {
+                model: root.options || []
 
-                implicitWidth: chipRow.implicitWidth + 22
-                implicitHeight: 30
-                radius: 8
-                color: selected
-                    ? Theme.withAlpha(root.accent, 0.22)
-                    : (chipMa.containsMouse ? Theme.surfaceHover : Theme.surfaceElevated)
-                border.width: 1
-                border.color: selected ? root.accent : Theme.border
+                Rectangle {
+                    id: chip
+                    required property var modelData
+                    readonly property string tok: root.optVal(modelData)
+                    readonly property bool selected: tok === root.value
+                    readonly property string sw: root.optSwatch(modelData)
 
-                Row {
-                    id: chipRow
-                    anchors.centerIn: parent
-                    spacing: 6
+                    implicitWidth: chipInner.implicitWidth + 16
+                    implicitHeight: 22
+                    radius: Theme.radiusSm
+                    color: selected ? Theme.accent : (chipMa.containsMouse ? Theme.lighterBg : "transparent")
 
-                    Rectangle {
-                        visible: root.mode === "swatch" && chip.sw !== ""
-                        width: 10; height: 10; radius: 5
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: chip.sw === "opaque" ? Theme.fgMuted
-                            : (chip.sw === "glassy" ? Theme.withAlpha(root.accent, 0.55)
-                            : (chip.sw === "auto" ? Theme.withAlpha(root.accent, 0.28) : "transparent"))
-                        border.width: 1
-                        border.color: Theme.borderStrong
+                    Row {
+                        id: chipInner
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        Rectangle {
+                            visible: root.mode === "swatch" && chip.sw !== ""
+                            width: 8; height: 8; radius: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: chip.sw === "opaque" ? Theme.fg
+                                : (chip.sw === "glassy" ? Theme.withAlpha(Theme.accent, 0.6)
+                                : (chip.sw === "auto" ? Theme.withAlpha(Theme.fgMuted, 0.5) : "transparent"))
+                            border.width: 1; border.color: chip.selected ? Theme.onAccent : Theme.borderStrong
+                        }
+
+                        Text {
+                            textFormat: Text.PlainText
+                            text: root.optLabel(chip.modelData)
+                            color: chip.selected ? Theme.onAccent : Theme.fgSecondary
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 11
+                            font.bold: chip.selected
+                        }
                     }
 
-                    Text {
-                        textFormat: Text.PlainText
-                        text: root.optLabel(chip.modelData)
-                        color: chip.selected ? Theme.fg : Theme.fgMuted
-                        font.pixelSize: 12
-                        font.bold: chip.selected
+                    MouseArea {
+                        id: chipMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.choose(chip.tok)
                     }
-                }
-
-                MouseArea {
-                    id: chipMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.choose(chip.tok)
                 }
             }
         }

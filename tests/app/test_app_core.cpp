@@ -14,6 +14,35 @@ class OmadotsAppCoreTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void testThemeControllerOmarchyColorsToml() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        QFile f(tmp.path() + "/colors.toml");
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+        f.write(
+            "mode = \"light\"\n"
+            "accent = \"#1e66f5\"\n"
+            "background = \"#eff1f5\"\n"
+            "dark_background = \"#e3e4e8\"\n"
+            "darker_background = \"#d7d8dc\"\n"
+            "lighter_background = \"#dce0e8\"\n"
+            "foreground = \"#4c4f69\"\n"
+            "green = \"#40a02b\"\n"
+            "red = \"#d20f39\"\n"
+        );
+        f.close();
+
+        qputenv("OMARCHY_THEME_DIR", tmp.path().toUtf8());
+        ThemeController theme;
+        QVERIFY(!theme.isDark());
+        QCOMPARE(theme.bg(), QColor("#eff1f5"));
+        QCOMPARE(theme.darkBg(), QColor("#e3e4e8"));
+        QCOMPARE(theme.accent(), QColor("#1e66f5"));
+        QCOMPARE(theme.success(), QColor("#40a02b"));
+        QCOMPARE(theme.danger(), QColor("#d20f39"));
+        qunsetenv("OMARCHY_THEME_DIR");
+    }
+
     void testThemeControllerFallbackAndHelpers() {
         ThemeController theme;
         QVERIFY(theme.bg().isValid());

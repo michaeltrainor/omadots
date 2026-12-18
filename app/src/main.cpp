@@ -2,10 +2,12 @@
 #include <QCommandLineParser>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QImage>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QTimer>
 #include <QVariantMap>
 
 #include <unistd.h>
@@ -92,6 +94,19 @@ int main(int argc, char *argv[]) {
                      &app, []() { QCoreApplication::exit(1); }, Qt::QueuedConnection);
 
     qmlEngine.loadFromModule(QStringLiteral("Omadots"), QStringLiteral("Main"));
+
+    // Support `omarchy agent look app` offscreen screenshot capture cleanly
+    const QString shotPath = qEnvironmentVariable("OMARCHY_LOOK_SCREENSHOT");
+    if (!shotPath.isEmpty() && !qmlEngine.rootObjects().isEmpty()) {
+        if (auto *win = qobject_cast<QQuickWindow *>(qmlEngine.rootObjects().first())) {
+            const int delayMs = qMax(350, qEnvironmentVariableIntValue("OMARCHY_LOOK_AFTER_MS"));
+            QTimer::singleShot(delayMs, win, [win, shotPath, &app]() {
+                const QImage img = win->grabWindow();
+                img.save(shotPath);
+                app.quit();
+            });
+        }
+    }
 
     QObject::connect(&single, &SingleInstance::deepLinkReceived, &app, [&](const QVariantMap &payload) {
         if (!qmlEngine.rootObjects().isEmpty()) {

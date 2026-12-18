@@ -1,6 +1,6 @@
 import QtQuick
 
-// Scroll-safe press-and-drag slider (never hijacks list scroll gestures).
+// Scroll-safe, crisp Omarchy slider (strictly Theme-coupled, no wheel hijacking).
 Item {
     id: root
 
@@ -18,8 +18,8 @@ Item {
     signal moved(real value)
     signal released(real value)
 
-    implicitWidth: 200
-    implicitHeight: 28
+    implicitWidth: 180
+    implicitHeight: 24
 
     readonly property real range: Math.max(0.0001, maximum - minimum)
     readonly property real progress: Math.max(0, Math.min(1, (liveValue - minimum) / range))
@@ -29,11 +29,11 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: 8
-        anchors.rightMargin: 8
-        height: 5
-        radius: 2.5
-        color: Theme.border
+        anchors.leftMargin: 6
+        anchors.rightMargin: 6
+        height: 4
+        radius: 2
+        color: Theme.selection
     }
 
     Rectangle {
@@ -46,28 +46,28 @@ Item {
 
         Behavior on width {
             enabled: !root.dragging
-            NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
         }
     }
 
     Rectangle {
         id: knob
-        width: 16
-        height: 16
-        radius: 8
+        width: 13
+        height: 13
+        radius: Theme.radiusSm
         color: root.fillColor
-        border.width: 2
+        border.width: 1.5
         border.color: Theme.bg
         anchors.verticalCenter: track.verticalCenter
         x: track.x + track.width * root.progress - width / 2
-        scale: (mouseArea.containsMouse || root.dragging) ? 1.18 : 1.0
+        scale: (mouseArea.containsMouse || root.dragging) ? 1.15 : 1.0
 
         Behavior on x {
             enabled: !root.dragging
-            NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
         }
         Behavior on scale {
-            NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
         }
     }
 
