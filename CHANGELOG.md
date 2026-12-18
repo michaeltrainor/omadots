@@ -1,9 +1,24 @@
 # Changelog
 
-All notable changes to **Omadots** (`mtd3v.dotfiles`) are documented in this file.
+All notable changes to **Omadots** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [2.0.0] - 2026-12-18
+
+### Added
+- **Standalone Native Desktop App (`app/`, C++20 + Qt 6 Quick)**: Full 3-pane Omarchy Settings Hub with live Omarchy theme watching (`~/.config/omarchy/current/theme/colors.toml`), global `Ctrl+K` Command & Settings Palette, single-instance `QLocalServer` deep-linking (`--page`, `--config`, `--search`, `--ask-grok`, `--run-update`), and `./bin/build` installer + `.desktop` launcher entry.
+- **Built-in Grok AI Assistant (`GrokClient` + `GrokPanel.qml`)**: Native xAI `/chat/completions` client (plus optional custom/local OpenAI-compatible endpoints) with natural-language setting finder, clickable jump pills, one-click hardware-aware Performance & Efficiency Audits, structured `omadots-plan` diff review, in-app schema generation (`✨ Curate with Grok`), privacy PII/secret redaction, and a live Payload Preview inspector.
+- **Live Omarchy System Providers (`engine/omarchy_system.py`)**: First-class interactive modules for **Appearance & Themes**, **Power & Performance**, **Default Apps & DNS**, **System & Channels**, plus a dedicated **Updates, Snapshots & Maintenance** hub with a live streaming console (`CommandRunner`).
+- **Hardware Profiler & Offline Efficiency Score (`engine/profiler.py`)**: Collects read-only hardware/power facts (ignoring peripheral HID batteries) and computes an instant offline Efficiency Score with one-click fixes.
+- **Atomic Multi-File Change Bundles & Pinned Quick Settings (`engine/bundles.py`)**: Validates and applies multi-setting plans atomically with one-click full bundle rollback, and syncs pinned settings (`📌`) between the standalone app and the bar plugin.
+- **Expanded App Presets (`engine/extra_presets.py`)**: Added curated presets for `Hyprland Monitors`, `Yazi`, `Helix`, `MPV`, `Mako`, `Bat`, `Cava`, and `Fastfetch` with `createOnSave` support for installed tools.
+- **Persistent JSON-Lines Engine Worker (`dotfiles_engine.py serve`)**: Sub-5ms in-app engine communication without per-click Python startup overhead.
+- **Expanded Test Suite**: Added `tests/test_engine_v2.py` and C++/Qt6 offscreen tests in `tests/app/test_app_core.cpp`, plus GitHub Actions Qt6 build & test CI.
+
+### Changed
+- **Thin Companion Bar Plugin (`BarWidget.qml`)**: Streamlined from a 1,761-line full editor into a fast, zero-idle-overhead Quick Menu focused on system updates, one-click actions, synced Pinned Quick Settings, and deep-linking into the standalone `omadots` app (right-click launches the app directly).
 
 ## [1.2.0] - 2026-12-15
 
@@ -26,16 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Two-step "Commit all" confirmation**: Committing an entire git repository now requires an explicit confirmation step to prevent accidental staging of unrelated files.
 - **Full brand identity & documentation suite**: Added vector/raster brand kit under `assets/brand/`, `docs/` guides (User Guide, Custom Schemas, Architecture, CLI Reference, Branding), MIT license, contributor guidelines, and GitHub Actions CI.
 
-### Changed
-- Improved `SettingRow.qml` control selection logic to prioritize explicit schema `control` hints before falling back to inferred types.
-- Expanded unit test coverage (`tests/test_dotfiles_engine.py`) for JSONC comment/layout preservation, Omarchy default alignment, and tmux server flag precedence.
-
 ## [1.0.0] - 2026-12-15
 
 ### Added
-- Initial release of the **Omadots** (`mtd3v.dotfiles`) Omarchy shell bar plugin.
-- Curated, branded presets for 13 Omarchy and desktop apps (`Omarchy Shell`, `Hyprland Look & Feel`, `Hyprland Input`, `Ghostty`, `Foot`, `Alacritty`, `Kitty`, `Zed`, `Plain`, `Git`, `Starship`, `Tmux`, `btop`).
-- Line- and comment-preserving parsers and atomic writers for `toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, and `jsonc`.
-- Automatic timestamped backup snapshots before every write with one-click restore.
-- Built-in git status detection, per-file commit, reload execution, and raw editor handoff via `omarchy-launch-editor`.
-- Native Omarchy bar settings panel with visual controls, right-click raw editor handoff, optional keyboard shortcuts, and IPC toggle (`omarchy-shell mtd3v.dotfiles toggle`).
+- Initial release of the **Omadots** (`mtd3v.dotfiles`) Omarchy shell bar plugin with 13 curated presets, 8 comment-preserving formats, atomic backups, restore, reload, and git commit support.

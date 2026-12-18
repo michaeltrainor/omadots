@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BUILD_DIR="${ROOT_DIR}/build"
+
+cmake -S "${ROOT_DIR}/app" -B "${BUILD_DIR}" -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build "${BUILD_DIR}" --parallel
+
+INSTALL_BIN="${HOME}/.local/bin"
+INSTALL_SHARE="${HOME}/.local/share/omadots"
+INSTALL_APPS="${HOME}/.local/share/applications"
+INSTALL_ICONS="${HOME}/.local/share/icons/hicolor/256x256/apps"
+
+mkdir -p "${INSTALL_BIN}" "${INSTALL_SHARE}/engine" "${INSTALL_SHARE}/assets" "${INSTALL_APPS}" "${INSTALL_ICONS}"
+
+install -m 755 "${BUILD_DIR}/omadots" "${INSTALL_BIN}/omadots"
+install -m 755 "${ROOT_DIR}/dotfiles_engine.py" "${INSTALL_SHARE}/dotfiles_engine.py"
+cp -r "${ROOT_DIR}/engine/"* "${INSTALL_SHARE}/engine/"
+cp -r "${ROOT_DIR}/assets/"* "${INSTALL_SHARE}/assets/"
+install -m 644 "${ROOT_DIR}/packaging/omadots.desktop" "${INSTALL_APPS}/omadots.desktop"
+install -m 644 "${ROOT_DIR}/assets/brand/app-icon.png" "${INSTALL_ICONS}/omadots.png"
+
+echo "Installed Omadots -> ${INSTALL_BIN}/omadots"

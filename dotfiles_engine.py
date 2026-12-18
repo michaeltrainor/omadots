@@ -32,7 +32,13 @@ PLUGIN_DIR = Path(__file__).resolve().parent
 ASSETS_ICON_DIR = PLUGIN_DIR / "assets" / "icons"
 
 VALID_FORMATS = {"auto", "toml", "kv", "space-kv", "ini", "hyprconf", "hyprlua", "tmux", "jsonc"}
-CATEGORY_ORDER = ["Omarchy", "Terminals", "Editors & Dev", "Tools", "Custom"]
+CATEGORY_ORDER = ["Omarchy System", "Omarchy", "Terminals", "Editors & Dev", "Tools", "Custom"]
+
+from engine.extra_presets import EXTRA_PRESETS
+from engine import omarchy_system as om_sys
+from engine import profiler as prof
+from engine import bundles as bndl
+from engine import grok_helpers as grok_h
 
 
 def config_dir() -> Path:
@@ -633,24 +639,27 @@ def load_external_schemas() -> dict[str, Any]:
     return load_json_file(schemas_path())
 
 
-def build_catalog() -> list[dict[str, Any]]:
+def build_catalog(include_extra: bool = True) -> list[dict[str, Any]]:
     reg = load_registry()
     ext_schemas = load_external_schemas()
     hidden = {str(x) for x in reg["hiddenPresets"]}
     by_id: dict[str, dict[str, Any]] = {}
     order: list[str] = []
 
-    for preset in BUILTIN_PRESETS:
+    presets_pool = list(BUILTIN_PRESETS) + (list(EXTRA_PRESETS) if include_extra else [])
+    for preset in presets_pool:
         pid = preset["id"]
         if pid in hidden:
             continue
         req_bin = preset.get("requireBin")
+        bin_found = True
         if req_bin:
             bins = req_bin if isinstance(req_bin, list) else [req_bin]
-            if not any(shutil.which(b) is not None for b in bins):
+            bin_found = any(shutil.which(b) is not None for b in bins)
+            if not bin_found:
                 continue
         p = expand_path(preset["path"])
-        if not p.is_file():
+        if not p.is_file() and not (preset.get("createOnSave") and bin_found):
             continue
         merged_schema = dict(preset.get("schema", {}))
         if isinstance(ext_schemas.get(pid), dict):
@@ -671,6 +680,8 @@ def build_catalog() -> list[dict[str, Any]]:
             "format": preset.get("format", "auto"),
             "reload": preset.get("reload", ""),
             "isPreset": True,
+            "isSystemModule": False,
+            "createOnSave": bool(preset.get("createOnSave", False)),
             "curatedOnly": bool(preset.get("curatedOnly", False)),
             "schema": merged_schema,
             "apply": preset.get("apply") if isinstance(preset.get("apply"), dict) else {},
@@ -683,7 +694,9 @@ def build_catalog() -> list[dict[str, Any]]:
             continue
         p = expand_path(str(custom["path"]))
         cid = sanitize_id(str(custom.get("id") or p.stem or p.name))
-        base = by_id.get(cid, {})
+        existing_base = by_id.get(cid, {})
+        same_path = bool(existing_base and str(existing_base.get("path")) == str(p))
+        base = existing_base if same_path else {}
         merged_schema = dict(base.get("schema", {}))
         if isinstance(ext_schemas.get(cid), dict):
             merged_schema.update(ext_schemas[cid])
@@ -709,6 +722,7 @@ def build_catalog() -> list[dict[str, Any]]:
             "format": fmt,
             "reload": str(custom.get("reload") if custom.get("reload") is not None else base.get("reload", "")),
             "isPreset": False,
+            "isSystemModule": False,
             "curatedOnly": bool(custom.get("curatedOnly", base.get("curatedOnly", False))),
             "schema": merged_schema,
         }
@@ -2373,9 +2387,12 @@ def group_sections(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
 # Subcommand handlers
 # ---------------------------------------------------------------------------
 
-def cmd_list(_args: argparse.Namespace) -> dict[str, Any]:
+def cmd_list(args: argparse.Namespace) -> dict[str, Any]:
+    include_system = not bool(getattr(args, "files_only", False))
     catalog = build_catalog()
-    out = []
+    out: list[dict[str, Any]] = []
+    if include_system:
+        out.extend(om_sys.list_system_modules(resolve_icon_source))
     status_cache: dict[str, tuple[str, str, bool]] = {}
     for entry in catalog:
         p = Path(entry["path"])
@@ -2403,6 +2420,8 @@ def cmd_list(_args: argparse.Namespace) -> dict[str, Any]:
             "exists": exists,
             "reload": entry["reload"],
             "isPreset": entry["isPreset"],
+            "isSystemModule": False,
+            "createOnSave": bool(entry.get("createOnSave", False)),
             "curatedOnly": entry.get("curatedOnly", False),
             "settingCount": len(entry.get("schema", {})) if entry.get("curatedOnly") else 0,
             "backupCount": len(list_backups(entry["id"])),
@@ -2412,6 +2431,7 @@ def cmd_list(_args: argparse.Namespace) -> dict[str, Any]:
         "ok": True,
         "registryPath": str(registry_path()),
         "schemasPath": str(schemas_path()),
+        "omarchyAvailable": om_sys.omarchy_available(),
         "configs": out,
     }
 
@@ -2426,6 +2446,8 @@ def read_config_safe(path: Path) -> str:
 
 
 def cmd_inspect(args: argparse.Namespace) -> dict[str, Any]:
+    if getattr(args, "id", "") and om_sys.is_system_module(args.id):
+        return om_sys.inspect_system_module(args.id, resolve_icon_source)
     entry = resolve_config(args.id, args.path)
     p = Path(entry["path"])
     exists = p.is_file()
@@ -2455,6 +2477,7 @@ def cmd_inspect(args: argparse.Namespace) -> dict[str, Any]:
             "exists": exists,
             "reload": entry["reload"],
             "isPreset": entry["isPreset"],
+            "isSystemModule": False,
             "curatedOnly": bool(entry.get("curatedOnly", False)),
             "showingAll": show_all,
             "hiddenRawCount": hidden_raw_count,
@@ -2469,6 +2492,8 @@ def cmd_inspect(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def cmd_set(args: argparse.Namespace) -> dict[str, Any]:
+    if getattr(args, "id", "") and om_sys.is_system_module(args.id):
+        return om_sys.set_system_setting(args.id, args.key, args.value, resolve_icon_source)
     entry = resolve_config(args.id, args.path)
     p = Path(entry["path"])
     if not p.exists():
@@ -2518,6 +2543,8 @@ def cmd_set(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def cmd_backups(args: argparse.Namespace) -> dict[str, Any]:
+    if getattr(args, "id", "") and om_sys.is_system_module(args.id):
+        return {"ok": True, "id": args.id, "backups": []}
     entry = resolve_config(args.id, args.path)
     return {
         "ok": True,
@@ -2536,8 +2563,12 @@ def cmd_restore(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def cmd_reload(args: argparse.Namespace) -> dict[str, Any]:
-    entry = resolve_config(args.id, args.path)
-    cmd_str = str(entry.get("reload") or "").strip()
+    if getattr(args, "id", "") and om_sys.is_system_module(args.id):
+        mod = next((m for m in om_sys.SYSTEM_MODULES if m["id"] == args.id), None)
+        cmd_str = str((mod or {}).get("reload") or "").strip()
+    else:
+        entry = resolve_config(args.id, args.path)
+        cmd_str = str(entry.get("reload") or "").strip()
     if not cmd_str:
         raise ValueError("No reload command configured for this dotfile")
     argv = [os.path.expanduser(tok) for tok in shlex.split(cmd_str)]
@@ -2618,7 +2649,7 @@ def cmd_remove(args: argparse.Namespace) -> dict[str, Any]:
         c for c in reg["configs"]
         if not (isinstance(c, dict) and sanitize_id(str(c.get("id") or "")) == cid)
     ]
-    is_preset = any(p["id"] == cid for p in BUILTIN_PRESETS)
+    is_preset = any(p["id"] == cid for p in (BUILTIN_PRESETS + EXTRA_PRESETS))
     if is_preset and cid not in reg["hiddenPresets"]:
         reg["hiddenPresets"].append(cid)
     elif len(reg["configs"]) == before and not is_preset:
@@ -2670,6 +2701,7 @@ SENSITIVE_DIR_NAMES = {
 SENSITIVE_NAME_TOKENS = (
     "secret", "token", "auth", "cred", "password", "passwd", "cookie",
     "oauth", "netrc", "private", "id_rsa", "id_ed25519", "keyring", "vault",
+    "omadots-ai",
 )
 
 DISCOVERY_NOISE_TOKENS = (
@@ -3073,12 +3105,512 @@ def cmd_agent_prompt(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------------------
+# v2 Subcommands: Global Search, Updates, Profiler, Pins, Bundles, Grok, Serve
+# ---------------------------------------------------------------------------
+
+def _inspect_all_modules() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    list_res = cmd_list(argparse.Namespace(files_only=False))
+    configs = list_res["configs"]
+    inspected: dict[str, dict[str, Any]] = {}
+    for entry in configs:
+        cid = entry["id"]
+        try:
+            inspected[cid] = cmd_inspect(argparse.Namespace(id=cid, path="", all=False))
+        except Exception:
+            continue
+    return configs, inspected
+
+
+def cmd_search(args: argparse.Namespace) -> dict[str, Any]:
+    query = str(getattr(args, "query", "") or "").strip().lower()
+    limit = max(1, min(int(getattr(args, "limit", 40) or 40), 120))
+    configs, inspected = _inspect_all_modules()
+
+    results: list[dict[str, Any]] = []
+    tokens = [t for t in re.split(r"\s+", query) if t]
+
+    def score_text(hay: str, title: str) -> int:
+        if not tokens:
+            return 10
+        h = hay.lower()
+        t = title.lower()
+        score = 0
+        for tok in tokens:
+            if tok in t:
+                score += 12
+            elif tok in h:
+                score += 5
+            else:
+                return 0
+        if query and t.startswith(query):
+            score += 15
+        return score
+
+    # 1. Maintenance & Omarchy actions
+    for act in om_sys.MAINTENANCE_ACTIONS.values():
+        hay = f"{act['label']} {act['description']} {act['category']} {' '.join(act['argv'])}"
+        sc = score_text(hay, act["label"])
+        if sc > 0:
+            results.append({
+                "kind": "action",
+                "score": sc,
+                "actionId": act["id"],
+                "title": act["label"],
+                "subtitle": act["description"],
+                "category": act["category"],
+                "brandColor": act.get("accent", "#00D2FF"),
+                "icon": act.get("icon", "\uF0493"),
+                "argv": act["argv"],
+            })
+
+    # 2. Config modules & individual settings
+    for entry in configs:
+        cid = entry["id"]
+        app_hay = f"{entry['name']} {entry.get('tagline', '')} {entry.get('category', '')} {cid}"
+        app_sc = score_text(app_hay, entry["name"])
+        if app_sc > 0:
+            results.append({
+                "kind": "config",
+                "score": app_sc + 2,
+                "configId": cid,
+                "title": entry["name"],
+                "subtitle": entry.get("tagline") or entry.get("displayPath", ""),
+                "category": entry.get("category", "Tools"),
+                "brandColor": entry.get("brandColor", "#7AA2F7"),
+                "icon": entry.get("icon", "\uF107B"),
+                "iconSource": entry.get("iconSource", ""),
+                "isSystemModule": bool(entry.get("isSystemModule", False)),
+            })
+
+        ins = inspected.get(cid)
+        if not ins:
+            continue
+        for it in ins.get("items", []):
+            hay = (
+                f"{entry['name']} {it.get('label', '')} {it.get('key', '')} "
+                f"{it.get('section', '')} {it.get('description', '')} {it.get('value', '')}"
+            )
+            sc = score_text(hay, str(it.get("label") or it.get("key")))
+            if sc > 0:
+                results.append({
+                    "kind": "setting",
+                    "score": sc,
+                    "configId": cid,
+                    "configName": entry["name"],
+                    "key": it["key"],
+                    "title": it.get("label") or it["key"],
+                    "subtitle": f"{entry['name']} · {it.get('section', 'General')} · {it.get('value')}",
+                    "description": it.get("description", ""),
+                    "category": entry.get("category", "Tools"),
+                    "brandColor": entry.get("brandColor", "#7AA2F7"),
+                    "icon": entry.get("icon", "\uF107B"),
+                    "iconSource": entry.get("iconSource", ""),
+                    "item": it,
+                })
+
+    results.sort(key=lambda r: (-r["score"], r["title"].lower()))
+    return {
+        "ok": True,
+        "query": query,
+        "count": len(results[:limit]),
+        "results": results[:limit],
+    }
+
+
+def cmd_updates_overview(_args: argparse.Namespace) -> dict[str, Any]:
+    return om_sys.get_updates_overview()
+
+
+def cmd_profile(_args: argparse.Namespace) -> dict[str, Any]:
+    hw = prof.collect_hardware_profile()
+    configs, inspected = _inspect_all_modules()
+    eff = prof.evaluate_local_efficiency(hw, inspected)
+    dirty_git = sum(1 for c in configs if c.get("git", {}).get("dirty"))
+    return {
+        "ok": True,
+        "hardware": hw,
+        "efficiency": eff,
+        "stats": {
+            "moduleCount": len(configs),
+            "systemModules": sum(1 for c in configs if c.get("isSystemModule")),
+            "appConfigs": sum(1 for c in configs if not c.get("isSystemModule")),
+            "dirtyGitCount": dirty_git,
+            "bundleCount": len(bndl.list_bundles(state_dir())),
+        },
+    }
+
+
+def _resolve_pins_payload() -> dict[str, Any]:
+    pins = bndl.load_pins(config_dir())
+    configs, inspected = _inspect_all_modules()
+    cfg_by_id = {c["id"]: c for c in configs}
+    resolved: list[dict[str, Any]] = []
+    for pin in pins:
+        cid = pin["configId"]
+        key = pin["key"]
+        ins = inspected.get(cid)
+        cfg = cfg_by_id.get(cid)
+        if not ins or not cfg:
+            continue
+        item = next((it for it in ins.get("items", []) if it.get("key") == key), None)
+        if not item:
+            continue
+        resolved.append({
+            "configId": cid,
+            "configName": cfg["name"],
+            "brandColor": cfg.get("brandColor", "#7AA2F7"),
+            "icon": cfg.get("icon", "\uF107B"),
+            "iconSource": cfg.get("iconSource", ""),
+            "isSystemModule": bool(cfg.get("isSystemModule", False)),
+            "key": key,
+            "item": item,
+        })
+    return {"ok": True, "pins": pins, "resolved": resolved}
+
+
+def cmd_pins(_args: argparse.Namespace) -> dict[str, Any]:
+    return _resolve_pins_payload()
+
+
+def cmd_pin(args: argparse.Namespace) -> dict[str, Any]:
+    bndl.pin_setting(config_dir(), args.id, args.key, atomic_write_text)
+    return _resolve_pins_payload()
+
+
+def cmd_unpin(args: argparse.Namespace) -> dict[str, Any]:
+    bndl.unpin_setting(config_dir(), args.id, args.key, atomic_write_text)
+    return _resolve_pins_payload()
+
+
+def _validate_plan_changes(raw_changes: Any) -> tuple[list[dict[str, Any]], list[str]]:
+    if not isinstance(raw_changes, list) or not raw_changes:
+        return [], ["Plan must include a non-empty 'changes' list"]
+    configs, inspected = _inspect_all_modules()
+    cfg_by_id = {c["id"]: c for c in configs}
+    validated: list[dict[str, Any]] = []
+    errors: list[str] = []
+
+    for idx, ch in enumerate(raw_changes):
+        if not isinstance(ch, dict):
+            errors.append(f"changes[{idx}]: must be an object")
+            continue
+        cid = str(ch.get("configId") or "").strip()
+        key = str(ch.get("key") or "").strip()
+        if not cid or not key:
+            errors.append(f"changes[{idx}]: configId and key are required")
+            continue
+        cfg = cfg_by_id.get(cid)
+        if not cfg:
+            errors.append(f"changes[{idx}]: unknown configId '{cid}'")
+            continue
+        if not cfg.get("isSystemModule") and is_sensitive_path(Path(cfg["path"])):
+            errors.append(f"changes[{idx}]: refused sensitive config '{cid}'")
+            continue
+        ins = inspected.get(cid, {})
+        existing = next((it for it in ins.get("items", []) if it.get("key") == key), None)
+        vtype = str(ch.get("type") or (existing.get("type") if existing else "string") or "string")
+        if vtype == "select":
+            vtype = "string"
+        proposed = ch.get("proposedValue")
+        if proposed is None and "value" in ch:
+            proposed = ch["value"]
+        if proposed is None:
+            errors.append(f"changes[{idx}] ({cid}.{key}): missing proposedValue")
+            continue
+
+        # Enforce schema options/range if present
+        if existing:
+            opts = existing.get("options") or []
+            if opts:
+                allowed = [o["value"] if isinstance(o, dict) else str(o) for o in opts]
+                if str(proposed) not in allowed:
+                    errors.append(f"changes[{idx}] ({cid}.{key}): '{proposed}' not in allowed options {allowed}")
+                    continue
+            if vtype in ("int", "float"):
+                try:
+                    num = float(proposed)
+                    if "min" in existing and num < float(existing["min"]):
+                        errors.append(f"changes[{idx}] ({cid}.{key}): {num} below min {existing['min']}")
+                        continue
+                    if "max" in existing and num > float(existing["max"]):
+                        errors.append(f"changes[{idx}] ({cid}.{key}): {num} above max {existing['max']}")
+                        continue
+                except (ValueError, TypeError):
+                    errors.append(f"changes[{idx}] ({cid}.{key}): invalid numeric value '{proposed}'")
+                    continue
+
+        if cfg.get("isSystemModule"):
+            try:
+                om_sys.resolve_system_set_command(cid, key, proposed)
+            except Exception as exc:
+                errors.append(f"changes[{idx}] ({cid}.{key}): {exc}")
+                continue
+
+        validated.append({
+            "configId": cid,
+            "configName": cfg["name"],
+            "key": key,
+            "label": str(ch.get("label") or (existing.get("label") if existing else humanize_key(key))),
+            "type": vtype,
+            "currentValue": existing.get("value") if existing else None,
+            "previousValue": existing.get("value") if existing else None,
+            "proposedValue": coerce_value(proposed, vtype),
+            "reason": str(ch.get("reason") or ""),
+            "impact": str(ch.get("impact") or "Medium"),
+            "category": str(ch.get("category") or "Optimization"),
+            "isSystemModule": bool(cfg.get("isSystemModule", False)),
+            "path": cfg.get("path", ""),
+            "reload": cfg.get("reload", ""),
+        })
+    return validated, errors
+
+
+def cmd_validate_plan(args: argparse.Namespace) -> dict[str, Any]:
+    raw = json.loads(args.json)
+    changes_in = raw.get("changes", raw) if isinstance(raw, dict) else raw
+    validated, errors = _validate_plan_changes(changes_in)
+    return {
+        "ok": len(errors) == 0,
+        "valid": len(errors) == 0,
+        "changes": validated,
+        "errors": errors,
+    }
+
+
+def cmd_apply_plan(args: argparse.Namespace) -> dict[str, Any]:
+    raw = json.loads(args.json)
+    changes_in = raw.get("changes", raw) if isinstance(raw, dict) else raw
+    title = (getattr(args, "title", "") or (raw.get("title") if isinstance(raw, dict) else "") or "Optimization Plan")
+    source = getattr(args, "source", "grok") or "grok"
+
+    validated, errors = _validate_plan_changes(changes_in)
+    if errors:
+        return {"ok": False, "error": "; ".join(errors[:3]), "errors": errors}
+
+    # Snapshot all unique file-backed configs before applying
+    seen_files: set[str] = set()
+    snapshots: list[dict[str, Any]] = []
+    for ch in validated:
+        if not ch["isSystemModule"] and ch["path"] and ch["path"] not in seen_files:
+            seen_files.add(ch["path"])
+            snapshots.append({"configId": ch["configId"], "path": ch["path"]})
+
+    bundle = bndl.create_bundle_record(
+        state_dir(), title=title, source=source, snapshots=snapshots, changes=validated, atomic_write_fn=atomic_write_text
+    )
+
+    applied: list[dict[str, Any]] = []
+    apply_errors: list[str] = []
+    for ch in validated:
+        try:
+            set_args = argparse.Namespace(
+                id=ch["configId"],
+                path="",
+                key=ch["key"],
+                value=str(ch["proposedValue"]),
+                type=ch["type"],
+                occurrence=0,
+                all=False,
+                create=True,
+            )
+            cmd_set(set_args)
+            applied.append({"configId": ch["configId"], "key": ch["key"], "value": ch["proposedValue"]})
+        except Exception as exc:
+            apply_errors.append(f"{ch['configId']}.{ch['key']}: {exc}")
+
+    return {
+        "ok": len(apply_errors) == 0,
+        "bundle": bundle,
+        "applied": applied,
+        "appliedCount": len(applied),
+        "errors": apply_errors,
+        "error": "; ".join(apply_errors[:3]) if apply_errors else "",
+    }
+
+
+def cmd_bundles(_args: argparse.Namespace) -> dict[str, Any]:
+    return {"ok": True, "bundles": bndl.list_bundles(state_dir())}
+
+
+def cmd_rollback_bundle(args: argparse.Namespace) -> dict[str, Any]:
+    def _revert_sys(cid: str, key: str, val: Any) -> None:
+        if om_sys.is_system_module(cid):
+            om_sys.set_system_setting(cid, key, val, resolve_icon_source)
+
+    return bndl.rollback_bundle(state_dir(), args.id, atomic_write_text, system_revert_fn=_revert_sys)
+
+
+def cmd_ai_config_get(args: argparse.Namespace) -> dict[str, Any]:
+    return grok_h.load_ai_config(config_dir(), include_secret=bool(getattr(args, "include_secret", False)))
+
+
+def cmd_ai_config_set(args: argparse.Namespace) -> dict[str, Any]:
+    redact = None
+    if getattr(args, "redact_pii", "") != "":
+        redact = str(args.redact_pii).lower() in ("true", "1", "yes", "on")
+    return grok_h.save_ai_config(
+        config_dir(),
+        api_key=args.api_key if getattr(args, "api_key", None) is not None else None,
+        base_url=args.base_url if getattr(args, "base_url", None) is not None else None,
+        model=args.model if getattr(args, "model", None) is not None else None,
+        redact_pii=redact,
+        atomic_write_fn=atomic_write_text,
+    )
+
+
+def cmd_grok_context(args: argparse.Namespace) -> dict[str, Any]:
+    configs, inspected = _inspect_all_modules()
+    hw = prof.collect_hardware_profile()
+    eff = prof.evaluate_local_efficiency(hw, inspected)
+    return grok_h.build_grok_context(
+        configs, inspected, hw, eff, focus_config_id=str(getattr(args, "focus", "") or "")
+    )
+
+
+def cmd_grok_schema_prompt(args: argparse.Namespace) -> dict[str, Any]:
+    target_id = str(getattr(args, "id", "") or "").strip()
+    target_path = str(getattr(args, "path", "") or "").strip()
+    if target_id:
+        entry = resolve_config(target_id, "")
+        p = Path(entry["path"])
+        cfg_id = entry["id"]
+        cfg_name = entry["name"]
+        cfg_fmt = entry.get("format", "auto")
+    elif target_path:
+        p = expand_path(target_path)
+        if is_sensitive_path(p):
+            raise ValueError(f"Refused sensitive path: {target_path}")
+        cfg_name = _candidate_display_name(p, config_dir())
+        cfg_id = sanitize_id(p.parent.name if p.stem.lower() in ("config", "settings") else p.stem)
+        cfg_fmt = detect_format(p, read_config_safe(p) if p.is_file() else "", "auto")
+    else:
+        raise ValueError("grok-schema-prompt requires --id or --path")
+
+    sample = read_config_safe(p) if p.is_file() else ""
+    help_out = ""
+    bin_guess = sanitize_id(cfg_id).split("-")[0]
+    if bin_guess and shutil.which(bin_guess):
+        try:
+            pr = subprocess.run([bin_guess, "--help"], capture_output=True, text=True, timeout=2.0, check=False)
+            help_out = (pr.stdout or pr.stderr)[:3500]
+        except Exception:
+            pass
+    return grok_h.build_schema_author_prompt(cfg_id, cfg_name, str(p), cfg_fmt, sample, help_out)
+
+
+def cmd_install_schema(args: argparse.Namespace) -> dict[str, Any]:
+    """Validate and non-destructively merge a Grok-authored config entry + schema."""
+    payload = json.loads(args.json)
+    if not isinstance(payload, dict):
+        raise ValueError("Schema payload must be a JSON object")
+    entry_in = payload.get("entry")
+    schema_in = payload.get("schema")
+    if not isinstance(entry_in, dict) or not entry_in.get("path"):
+        raise ValueError("Payload must contain 'entry' with a 'path'")
+    if not isinstance(schema_in, dict) or not schema_in:
+        raise ValueError("Payload must contain a non-empty 'schema' object")
+
+    ep = expand_path(str(entry_in["path"]))
+    if is_sensitive_path(ep):
+        raise ValueError(f"Refused sensitive path: {entry_in['path']}")
+
+    errors: list[str] = []
+    warnings: list[str] = []
+    _validate_schema_dict(schema_in, "schema", errors, warnings)
+    if errors:
+        return {"ok": False, "error": "; ".join(errors[:3]), "errors": errors, "warnings": warnings}
+
+    cid = sanitize_id(str(entry_in.get("id") or ep.stem or ep.name))
+    fmt = str(entry_in.get("format") or "auto")
+    if fmt not in VALID_FORMATS:
+        fmt = "auto"
+    color = str(entry_in.get("brandColor") or "#7AA2F7")
+    if not HEX_COLOR_RE.match(color):
+        color = "#7AA2F7"
+
+    reg = load_registry()
+    reg["hiddenPresets"] = [x for x in reg["hiddenPresets"] if x != cid]
+    new_entry = {
+        "id": cid,
+        "name": str(entry_in.get("name") or humanize_key(cid)),
+        "tagline": str(entry_in.get("tagline") or shorten_home(str(ep))),
+        "category": str(entry_in.get("category") or "Tools") if str(entry_in.get("category") or "Tools") in CATEGORY_ORDER else "Custom",
+        "brandColor": color,
+        "icon": str(entry_in.get("icon") or "\uF107B"),
+        "path": shorten_home(str(ep)),
+        "format": fmt,
+        "reload": str(entry_in.get("reload") or ""),
+        "curatedOnly": bool(entry_in.get("curatedOnly", True)),
+    }
+    replaced = False
+    for idx, ex in enumerate(reg["configs"]):
+        if isinstance(ex, dict) and sanitize_id(str(ex.get("id") or "")) == cid:
+            ex.update(new_entry)
+            reg["configs"][idx] = ex
+            replaced = True
+            break
+    if not replaced:
+        reg["configs"].append(new_entry)
+    save_registry(reg)
+
+    ext_schemas = load_external_schemas()
+    ext_schemas[cid] = schema_in
+    sp = schemas_path()
+    sp.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(sp, json.dumps(ext_schemas, indent=2, ensure_ascii=False) + "\n")
+
+    val_res = cmd_validate(argparse.Namespace(id=cid, dry_run=True))
+    return {
+        "ok": val_res["valid"],
+        "id": cid,
+        "validation": val_res,
+        "warnings": warnings + val_res.get("warnings", []),
+        "error": "; ".join(val_res.get("errors", [])[:3]) if not val_res["valid"] else "",
+    }
+
+
+def cmd_serve(_args: argparse.Namespace) -> int:
+    """Persistent JSON-Lines RPC loop for sub-5ms native desktop app communication."""
+    parser = build_parser()
+    handlers = _command_handlers()
+    for raw_line in sys.stdin:
+        line = raw_line.strip()
+        if not line:
+            continue
+        req_id = None
+        try:
+            req = json.loads(line)
+            req_id = req.get("reqId")
+            argv = req.get("argv")
+            if not isinstance(argv, list) or not argv:
+                raise ValueError("Request must provide non-empty 'argv' list")
+            ns = parser.parse_args([str(a) for a in argv])
+            if ns.cmd == "serve":
+                raise ValueError("Recursive serve not allowed")
+            payload = handlers[ns.cmd](ns)
+            out = {"reqId": req_id, "payload": payload}
+        except SystemExit as exc:
+            out = {"reqId": req_id, "payload": {"ok": False, "error": f"Invalid arguments ({exc.code})"}}
+        except Exception as exc:
+            out = {"reqId": req_id, "payload": {"ok": False, "error": str(exc)}}
+        sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dotfiles_engine.py")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("list")
+    p_list = sub.add_parser("list")
+    p_list.add_argument("--files-only", action="store_true")
     sub.add_parser("init-registry")
+    sub.add_parser("serve")
+    sub.add_parser("updates-overview")
+    sub.add_parser("profile")
+    sub.add_parser("pins")
+    sub.add_parser("bundles")
 
     p_ins = sub.add_parser("inspect")
     p_ins.add_argument("--id", default="")
@@ -3144,13 +3676,53 @@ def build_parser() -> argparse.ArgumentParser:
     p_ap.add_argument("--id", default="")
     p_ap.add_argument("--path", default="")
 
+    p_srch = sub.add_parser("search")
+    p_srch.add_argument("--query", default="")
+    p_srch.add_argument("--limit", type=int, default=40)
+
+    p_pin = sub.add_parser("pin")
+    p_pin.add_argument("--id", required=True)
+    p_pin.add_argument("--key", required=True)
+
+    p_unpin = sub.add_parser("unpin")
+    p_unpin.add_argument("--id", required=True)
+    p_unpin.add_argument("--key", required=True)
+
+    p_vplan = sub.add_parser("validate-plan")
+    p_vplan.add_argument("--json", required=True)
+
+    p_aplan = sub.add_parser("apply-plan")
+    p_aplan.add_argument("--json", required=True)
+    p_aplan.add_argument("--title", default="")
+    p_aplan.add_argument("--source", default="grok")
+
+    p_rb = sub.add_parser("rollback-bundle")
+    p_rb.add_argument("--id", required=True)
+
+    p_aig = sub.add_parser("ai-config-get")
+    p_aig.add_argument("--include-secret", action="store_true")
+
+    p_ais = sub.add_parser("ai-config-set")
+    p_ais.add_argument("--api-key", default=None)
+    p_ais.add_argument("--base-url", default=None)
+    p_ais.add_argument("--model", default=None)
+    p_ais.add_argument("--redact-pii", default="")
+
+    p_gctx = sub.add_parser("grok-context")
+    p_gctx.add_argument("--focus", default="")
+
+    p_gsp = sub.add_parser("grok-schema-prompt")
+    p_gsp.add_argument("--id", default="")
+    p_gsp.add_argument("--path", default="")
+
+    p_isch = sub.add_parser("install-schema")
+    p_isch.add_argument("--json", required=True)
+
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
-    handlers = {
+def _command_handlers() -> dict[str, Any]:
+    return {
         "list": cmd_list,
         "init-registry": cmd_init_registry,
         "inspect": cmd_inspect,
@@ -3165,7 +3737,30 @@ def main(argv: list[str] | None = None) -> int:
         "discover": cmd_discover,
         "validate": cmd_validate,
         "agent-prompt": cmd_agent_prompt,
+        "search": cmd_search,
+        "updates-overview": cmd_updates_overview,
+        "profile": cmd_profile,
+        "pins": cmd_pins,
+        "pin": cmd_pin,
+        "unpin": cmd_unpin,
+        "validate-plan": cmd_validate_plan,
+        "apply-plan": cmd_apply_plan,
+        "bundles": cmd_bundles,
+        "rollback-bundle": cmd_rollback_bundle,
+        "ai-config-get": cmd_ai_config_get,
+        "ai-config-set": cmd_ai_config_set,
+        "grok-context": cmd_grok_context,
+        "grok-schema-prompt": cmd_grok_schema_prompt,
+        "install-schema": cmd_install_schema,
     }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.cmd == "serve":
+        return cmd_serve(args)
+    handlers = _command_handlers()
     try:
         payload = handlers[args.cmd](args)
         print(json.dumps(payload, ensure_ascii=False))
