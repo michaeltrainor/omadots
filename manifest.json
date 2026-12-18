@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "mtd3v.dotfiles",
-  "name": "Dotfiles",
-  "version": "1.2.0",
+  "name": "Omadots",
+  "version": "2.0.0",
   "author": "mtd3v",
   "license": "MIT",
-  "description": "Visual settings interface and manager for any dotfiles config with auto-parsing, custom schemas, backups, reload commands, and git commit support.",
+  "description": "Quick-access Omarchy bar shortcut menu for updates, pinned settings, and launching the standalone Omadots Settings Hub with built-in Grok AI.",
   "kinds": [
     "bar-widget"
   ],
@@ -13,8 +13,8 @@
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "Dotfiles",
-    "description": "Manage and tweak dotfiles as a native settings panel",
+    "displayName": "Omadots",
+    "description": "Updates, pinned quick settings & shortcut menu for the Omadots standalone app",
     "category": "Tools",
     "allowMultiple": false,
     "defaultSection": "right"

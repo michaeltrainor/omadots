@@ -1,96 +1,40 @@
 {
-  "tooltip.idle": "Dotfiles — click to manage app settings",
-  "tooltip.summary": {
-    "one": "Dotfiles — %1 app",
-    "other": "Dotfiles — %1 apps"
+  "tooltip": {
+    "idle": "Omadots — Click for quick menu, right-click to open Omadots app",
+    "updates": "Omadots — System updates available",
+    "dirty": {
+      "one": "Omadots — %1 dotfile has uncommitted Git changes",
+      "other": "Omadots — %1 dotfiles have uncommitted Git changes"
+    }
   },
-  "tooltip.summaryDirty": {
-    "one": "Dotfiles — %1 app, uncommitted git changes",
-    "other": "Dotfiles — %1 apps, uncommitted git changes"
+  "hero": {
+    "title": "Omadots",
+    "metaReady": "Quick Menu · Omarchy %1",
+    "metaUpdates": "Updates available · %1"
   },
-  "hero.title": "Dotfiles",
-  "hero.metaCount": {
-    "one": "%1 installed app",
-    "other": "%1 installed apps"
+  "action": {
+    "openApp": "Open Omadots Settings",
+    "askGrok": "Ask Grok AI",
+    "updateNow": "Update System",
+    "updatesHub": "Updates & Snapshots",
+    "nextWallpaper": "Next Wallpaper",
+    "refresh": "Refresh"
   },
-  "hero.metaDirty": {
-    "one": "%1 app · %2 git dirty",
-    "other": "%1 apps · %2 git dirty"
+  "section": {
+    "quickOps": "System & Updates",
+    "pinned": "Pinned Quick Settings",
+    "shortcuts": "Jump to Settings"
   },
-  "hero.loading": "Loading…",
-  "action.add": "Add dotfile",
-  "action.discover": "Discover dotfiles",
-  "action.analyzeAgent": "Build visual controls with Omarchy Agent",
-  "action.scanAgent": "Scan with Agent",
-  "action.addQuick": "Add to Omadots",
-  "action.refresh": "Refresh",
-  "action.back": "Back to apps",
-  "action.openRaw": "Open raw file in editor",
-  "action.reload": "Run reload command",
-  "action.backups": "Backups & restore",
-  "action.git": "Git status & commit",
-  "action.showAll": "Show all raw keys (%1 hidden)",
-  "action.showCurated": "Back to curated user settings",
-  "action.remove": "Hide from manager",
-  "action.editRegistry": "Edit registry",
-  "action.addKey": "Add setting",
-  "action.save": "Save",
-  "action.cancel": "Cancel",
-  "action.restore": "Restore",
-  "action.revertLatest": "Revert latest",
-  "action.commitFile": "Commit file",
-  "action.commitAll": "Commit all",
-  "search.configsPlaceholder": "Search apps & dotfiles…",
-  "search.settingsPlaceholder": "Filter settings…",
-  "discover.title": "Discover dotfiles",
-  "discover.subtitle": "Found locally in ~/.config — add right away or let Omarchy Agent build curated controls.",
-  "discover.scanning": "Scanning ~/.config…",
-  "discover.empty": "No unregistered dotfiles found in ~/.config. Use Omarchy Agent to scan installed apps or add a path manually.",
-  "discover.keysCount": {
-    "one": "%1 key",
-    "other": "%1 keys"
+  "pinned": {
+    "empty": "Pin any setting in the Omadots app to control it right from your bar."
   },
-  "add.title": "Register dotfile",
-  "add.pathPlaceholder": "~/.config/app/config.toml",
-  "add.namePlaceholder": "Display name (optional)",
-  "add.reloadPlaceholder": "Reload command (optional, e.g. hyprctl reload)",
-  "add.formatLabel": "Format",
-  "add.submit": "Add config",
-  "addKey.title": "Add setting key",
-  "addKey.keyPlaceholder": "Key (e.g. font.size or window-padding-x)",
-  "addKey.valuePlaceholder": "Value",
-  "addKey.typeLabel": "Type",
-  "addKey.submit": "Add & save",
-  "backups.title": {
-    "one": "%1 backup",
-    "other": "%1 backups"
+  "toast": {
+    "saved": "Saved %1",
+    "error": "Error: %1"
   },
-  "backups.empty": "No backups yet. A snapshot is saved automatically before every edit.",
-  "git.notTracked": "This dotfile is not inside a git repository.",
-  "git.clean": "Working tree clean",
-  "git.changedFiles": {
-    "one": "%1 changed file",
-    "other": "%1 changed files"
-  },
-  "git.branchMeta": "Branch %1 · %2",
-  "git.commitPlaceholder": "Commit message…",
-  "git.defaultMessage": "Update %1 config",
-  "config.empty": "No settings found in this file yet.",
-  "config.missing": "File does not exist yet. Saving a setting will create it.",
-  "config.listEmpty": "No apps matched your filter.",
-  "config.settingsCount": {
-    "one": "%1 setting",
-    "other": "%1 settings"
-  },
-  "config.notSetInFile": "Omarchy default · not overridden in file",
-  "config.notWritten": "Not written in this file",
-  "git.commitAllWarning": "This stages every change in the repository, then commits.",
-  "git.commitAllConfirm": "Commit everything",
-  "toast.saved": "Saved %1 (backup created)",
-  "toast.restored": "Restored backup %1",
-  "toast.reloaded": "Reloaded %1",
-  "toast.committed": "Committed %1",
-  "toast.added": "Added %1",
-  "toast.removed": "Hidden %1 from list",
-  "toast.error": "Error: %1"
+  "item": {
+    "save": "Save",
+    "notSet": "Omarchy default",
+    "notWritten": "Not written in file"
+  }
 }

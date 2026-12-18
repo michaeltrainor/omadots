@@ -1,79 +1,58 @@
-# Architecture
+# Architecture (v2.0)
 
-Omadots follows a strict **thin QML UI + stateless JSON Python engine** split designed for reliability, testability, and zero runtime background overhead.
+Omadots v2 separates **deep desktop configuration & AI optimization** (a native C++20/Qt6 desktop app) from **quick daily access** (a thin Omarchy bar shortcut plugin), with both sharing one modular, zero-dependency Python 3.11+ engine.
 
 ---
 
-## High-Level Flow
+## High-Level System Diagram
 
 ```mermaid
 flowchart LR
-    Bar["Omarchy Status Bar\n(WidgetButton)"] -->|Click / IPC toggle| Panel["BarWidget.qml\n(KeyboardPanel)"]
-    Panel --> Lib["Apps Library View\n(BrandIcon + Search)"]
-    Panel --> Cfg["Settings View\n(SettingRow + ChoiceField)"]
-    Panel --> Drawers["Inline Drawers\n(Add / Backups / Git / Add Key)"]
+    Bar["Omarchy Bar Quick Menu\n(BarWidget.qml)"] -->|Deep-link CLI args| IPC["SingleInstance IPC\n(QLocalServer / QLocalSocket)"]
+    Bar -->|On-demand pins / updates| Engine["dotfiles_engine.py + engine/*\n(Unified Settings Engine)"]
 
-    Panel -->|Queued Process stdout JSON| Engine["dotfiles_engine.py\n(Stateless CLI Engine)"]
+    IPC --> App["Standalone App: omadots\n(C++20 + Qt 6 Quick)"]
+    App -->|Persistent JSON-Lines `serve`| Engine
+    App -->|Live colors.toml watch| Theme["ThemeController\n(Omarchy Theme Chameleon)"]
+    App -->|Streaming QProcess| Runner["CommandRunner\n(omarchy update / snapshot / restart)"]
+    App -->|HTTPS OpenAI-compatible| Grok["GrokClient\n(xAI Grok API / Local Endpoint)"]
 
-    Engine --> Registry["Registry & Schemas\n(~/.config/omarchy/dotfiles-*.json)"]
-    Engine --> Parsers["Line-Preserving Parsers & Writers\n(TOML, KV, INI, HyprLua, HyprConf, Tmux, JSONC)"]
-    Engine --> Backups["Atomic Writes & Backups\n(~/.local/state/omarchy/dotfiles-manager/backups)"]
-    Engine --> OmarchyCLI["Native Omarchy CLI\n(omarchy bar / omarchy dock)"]
-    Engine --> GitCLI["Git CLI\n(status / add / commit)"]
-    Panel -->|On-demand discovery / analyze| AgentCLI["Omarchy Agent\n(omarchy agent prompt + SKILL.md)"]
-    AgentCLI -->|Writes & validates| Registry
+    Engine --> SysCLI["Omarchy System CLI\n(theme, font, power, toggle, default, dns, channel)"]
+    Engine --> Parsers["Comment-Preserving Writers\n(TOML, KV, Space-KV, INI, HyprLua, HyprConf, Tmux, JSONC)"]
+    Engine --> Profiler["System Profiler & Heuristics\n(CPU/GPU/RAM/Battery + PII Redactor)"]
+    Engine --> Bundles["Atomic Backups & Rollback Bundles\n(~/.local/state/omarchy/dotfiles-manager/)"]
 ```
 
 ---
 
 ## Component Breakdown
 
-### 1. Frontend (Qt Quick / Quickshell QML)
+### 1. Native Standalone Desktop App (`app/`)
+- **[`app/src/main.cpp`](../app/src/main.cpp)**: Entry point, CLI deep-link flags (`--page`, `--config`, `--search`, `--ask-grok`, `--run-update`), QML context setup, and single-instance window activation.
+- **[`app/src/ThemeController.cpp`](../app/src/ThemeController.cpp)**: Watches `~/.config/omarchy/current/theme/colors.toml` via `QFileSystemWatcher` and derives dark/light-aware UI tokens live, falling back to Precision Dark.
+- **[`app/src/EngineClient.cpp`](../app/src/EngineClient.cpp)**: Manages a persistent `python3 dotfiles_engine.py serve` process using newline-delimited JSON request/response envelopes for sub-5ms UI responsiveness and automatic crash recovery.
+- **[`app/src/GrokClient.cpp`](../app/src/GrokClient.cpp)**: Native `QNetworkAccessManager` HTTPS client for xAI's `/chat/completions` API (and custom local/remote OpenAI-compatible URLs). Extracts fenced `omadots-plan` and schema JSON blocks cleanly for validation before display.
+- **[`app/src/CommandRunner.cpp`](../app/src/CommandRunner.cpp)**: Executes Omarchy update, snapshot, and service restart commands asynchronously with real-time ANSI-stripped console streaming.
+- **[`app/src/SingleInstance.cpp`](../app/src/SingleInstance.cpp)**: User-scoped `QLocalServer` IPC so clicking shortcuts in the bar plugin raises and routes the existing window instantly.
+- **`app/qml/`**: Modern 3-pane Qt Quick shell (`Main.qml`), `OverviewView`, `SettingsView`, `UpdatesView`, `DiscoverView`, `BundlesView`, global `CommandPalette` (`Ctrl+K`), `GrokPanel` (`Ctrl+G`), and scroll-safe tactile controls (`AppSettingRow`, `AppValueSlider`, `AppChoiceField`, `AppBrandIcon`).
 
-| File | Responsibility |
-|---|---|
-| [`manifest.json`](../manifest.json) | Omarchy shell plugin manifest (`id: mtd3v.dotfiles`, `kinds: ["bar-widget"]`, entry point `BarWidget.qml`). |
-| [`BarWidget.qml`](../BarWidget.qml) | Top-level `Panel` component: bar button, `KeyboardPanel` container, `PanelKeyCatcher` keyboard routing, queued `Process` runner (`engineQueue` / `pumpEngine()`), library & config views, inline drawers, and toast notifications. |
-| [`SettingRow.qml`](../SettingRow.qml) | Renders a single setting row with brand accent styling, absence/default badge, editable numeric value field, and the appropriate control (`ChoiceField`, toggle switch, `ValueSlider`, dropdown, or text field). |
-| [`ValueSlider.qml`](../ValueSlider.qml) | Scroll-safe custom slider track and animated knob that responds strictly to press-and-drag, letting wheel/trackpad gestures scroll the enclosing settings list cleanly. |
-| [`ChoiceField.qml`](../ChoiceField.qml) | Custom visual pickers for `position` (4-edge screen pad), `swatch` (material preview chips), and `segmented` (short option strips). |
-| [`BrandIcon.qml`](../BrandIcon.qml) | Renders an app's SVG/PNG icon inside a brand-tinted rounded tile, falling back cleanly to a brand-colored Nerd Font glyph. |
-| [`Model.js`](../Model.js) | Pure JavaScript helpers for text sanitization, safe JSON parsing, filtering, category/section flattening, format badges, and numeric formatting. |
-| [`i18n/en.json`](../i18n/en.json) | Localized strings with singular/plural rules loaded via `Commons.Translations`. |
-| [`skills/omadots-discover/SKILL.md`](../skills/omadots-discover/SKILL.md) | Bundled Omarchy Agent skill defining safe dotfile discovery, schema curation rules, and self-verification with `dotfiles_engine.py validate --dry-run`. |
+### 2. Unified Settings Engine (`dotfiles_engine.py` + `engine/`)
+- **[`dotfiles_engine.py`](../dotfiles_engine.py)**: Core parsers, comment-preserving writers, atomic `os.replace()` saves, per-file backups, git integration, local discovery, schema validation, and `serve` JSONL RPC loop.
+- **[`engine/omarchy_system.py`](../engine/omarchy_system.py)**: Allowlisted `omarchy` CLI adapters for Appearance & Themes, Power & Performance, Default Apps & DNS, System & Channels, Updates status, and Maintenance actions.
+- **[`engine/extra_presets.py`](../engine/extra_presets.py)**: Curated app presets (`Hyprland Monitors`, `Yazi`, `Helix`, `MPV`, `Mako`, `Bat`, `Cava`, `Fastfetch`) with `createOnSave` support.
+- **[`engine/profiler.py`](../engine/profiler.py)**: Read-only hardware & power telemetry (filtering out HID peripheral batteries), instant offline Efficiency Score heuristics, and PII/secret redaction.
+- **[`engine/bundles.py`](../engine/bundles.py)**: Multi-file atomic Change Bundles with one-click full rollback and synced Pinned Quick Settings storage (`~/.config/omarchy/omadots-pins.json`).
+- **[`engine/grok_helpers.py`](../engine/grok_helpers.py)**: Private `0600` AI config store (`~/.config/omarchy/omadots-ai.json`), compact redacted Grok context builder, and schema authoring prompt/installer.
 
-### 2. Backend (`dotfiles_engine.py`)
-
-A self-contained Python 3.11+ script using **only the Python standard library** (`argparse`, `json`, `tomllib`, `pathlib`, `re`, `subprocess`, `tempfile`, `shutil`).
-
-- **Zero persistent daemon**: Invoked on demand by `BarWidget.qml` via `Quickshell.Io.Process` and returns a single JSON document on stdout (`{"ok": true, ...}` or `{"ok": false, "error": "..."}`).
-- **Serialized job queue**: `BarWidget.qml` queues engine calls sequentially (`engineQueue`) so rapid clicks or slider nudges never race or drop edits.
-- **Line-preserving writers**: Every format updates the exact matching line/token in place, preserving comments, blank lines, includes, and neighboring keys.
-- **Native CLI apply hooks**: When a preset defines an `apply` entry for a key (such as `bar.position` or `dock.visibility` in `omarchy-shell`), `cmd_set` executes the configured Omarchy command rather than mutating the JSON file directly.
-- **Atomic writes & backup rotation**:
-  1. Before overwriting an existing config file, a timestamped copy is saved under `~/.local/state/omarchy/dotfiles-manager/backups/<config-id>/`.
-  2. Snapshots beyond `MAX_BACKUPS` (20) are pruned automatically.
-  3. Updated text is written to a temporary file in the same directory and promoted with `os.replace()` for atomicity.
-- **Per-repo git status deduplication**: During `list`, `get_git_info()` caches repository status per git root so multiple dotfiles in the same repository invoke `git` only once.
+### 3. Companion Bar Quick Menu (`BarWidget.qml` + `manifest.json`)
+- Zero idle timers or background daemons.
+- Loads pinned controls and update status strictly on popup open, lets users toggle pinned settings in place, trigger updates/wallpapers, or deep-link straight into the standalone `omadots` app.
 
 ---
 
-## Safety & Security Contracts
+## Safety & Privacy Contracts
 
-1. **Markup Sanitization**: External strings (file paths, raw config values, git branch names, error messages) pass through `Model.sanitizePlain()` before reaching Omarchy UI components (`Button`, `Dropdown`, tooltips) so `<` / `>` or control characters cannot inject Qt rich-text markup.
-2. **Resource Bounds**: `dotfiles_engine.py` enforces safe upper limits (`MAX_FILE_BYTES = 512 KiB`, `MAX_ITEMS = 400`, `MAX_STRING_LEN = 2000`, `MAX_BACKUPS = 20`) to protect the shell UI from pathological or binary files.
-3. **Destructive Action Guard**: Repository-wide `git commit` (`Commit all`) requires a two-step confirmation in the UI (`commitAllArmed`) so users cannot accidentally stage unrelated files.
-4. **No Idle Timers**: The toast timer runs strictly while a toast is visible and stops when the panel closes—ensuring zero idle CPU/battery impact on the desktop shell.
-
----
-
-## Testing Strategy
-
-Unit tests live in [`tests/test_dotfiles_engine.py`](../tests/test_dotfiles_engine.py) and exercise:
-- Round-trip comment and structure preservation across all 8 formats (`toml`, `kv`, `space-kv`, `ini`, `hyprlua`, `hyprconf`, `tmux`, `jsonc`)
-- Curated vs. raw key filtering (`curatedOnly` / `--all`) and numeric schema type alignment
-- Local dotfile discovery (`discover`), secret-path exclusion, registry/schema validation (`validate`), and Omarchy Agent prompt generation (`agent-prompt`)
-- Full lifecycle flows: `add` → `set` → automatic backup creation → `restore` → `git-commit`
-- Per-repository git status caching
-- Omarchy shell/Hyprland default alignment
-- Markup sanitization contracts
+1. **Strict Command Allowlists**: System settings and Omarchy CLI setters validate every command and argument against explicit allowlists (`resolve_system_set_command`, `ALLOWED_APPLY`).
+2. **Never Blind AI Writes**: Grok outputs structured JSON plans (`omadots-plan`) that pass through `validate-plan` (type, option, range, and sensitive-path checks) before user approval and atomic bundle application.
+3. **PII & Secret Redaction**: Secret directories/files (`~/.ssh`, `gnupg`, `aws`, `gh`, `.env`, `.key`, `omadots-ai.json`) are excluded from discovery and edits; emails, tokens, and home usernames are scrubbed from Grok context payloads.
+4. **Atomic Rollback**: Every single-setting write snapshots the file; every multi-setting Apply Plan snapshots all touched files as one reversible bundle.

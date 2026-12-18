@@ -1,0 +1,103 @@
+#include <QtTest/QtTest>
+#include <QDir>
+#include <QFile>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+
+#include "CommandRunner.h"
+#include "EngineClient.h"
+#include "GrokClient.h"
+#include "SingleInstance.h"
+#include "ThemeController.h"
+
+class OmadotsAppCoreTests : public QObject {
+    Q_OBJECT
+
+private slots:
+    void testThemeControllerFallbackAndHelpers() {
+        ThemeController theme;
+        QVERIFY(theme.bg().isValid());
+        QVERIFY(theme.accent().isValid());
+        const QColor c = theme.withAlpha(QColor("#7AA2F7"), 0.5);
+        QVERIFY(qAbs(c.alphaF() - 0.5) < 0.02);
+        QCOMPARE(theme.parseColorOr("not-a-color", QColor("#123456")), QColor("#123456"));
+        QCOMPARE(theme.parseColorOr("#00D2FF", QColor("#123456")), QColor("#00D2FF"));
+    }
+
+    void testGrokFenceExtraction() {
+        const QString reply = QStringLiteral(
+            "Disable animations for faster switching.\n\n"
+            "```omadots-plan\n"
+            "{\n"
+            "  \"title\": \"Snappy Desktop\",\n"
+            "  \"links\": [{\"configId\": \"hyprland-look\", \"key\": \"animations.enabled\", \"label\": \"Animations\"}],\n"
+            "  \"changes\": [{\"configId\": \"hyprland-look\", \"key\": \"animations.enabled\", \"proposedValue\": false, \"type\": \"bool\"}]\n"
+            "}\n"
+            "```\n"
+        );
+        QString cleaned;
+        const QVariantMap parsed = GrokClient::extractJsonFence(reply, &cleaned);
+        QCOMPARE(parsed.value("title").toString(), QStringLiteral("Snappy Desktop"));
+        QCOMPARE(parsed.value("changes").toList().size(), 1);
+        QCOMPARE(parsed.value("links").toList().size(), 1);
+        QVERIFY(!cleaned.contains("omadots-plan"));
+        QVERIFY(cleaned.contains("Disable animations"));
+    }
+
+    void testEngineClientServeRoundtrip() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        qputenv("DOTFILES_MANAGER_REGISTRY", (tmp.path() + "/reg.json").toUtf8());
+        qputenv("DOTFILES_MANAGER_SCHEMAS", (tmp.path() + "/sch.json").toUtf8());
+        qputenv("DOTFILES_MANAGER_STATE_DIR", (tmp.path() + "/state").toUtf8());
+
+        EngineClient client;
+        QVERIFY(client.ready());
+
+        QSignalSpy spy(&client, &EngineClient::responseReceived);
+        const int reqId = client.call(QStringLiteral("list"), {QStringLiteral("list")});
+        QVERIFY(reqId > 0);
+        QVERIFY(spy.wait(5000));
+        QCOMPARE(spy.count(), 1);
+        const QList<QVariant> args = spy.takeFirst();
+        QCOMPARE(args.at(0).toInt(), reqId);
+        QCOMPARE(args.at(1).toString(), QStringLiteral("list"));
+        const QVariantMap payload = args.at(2).toMap();
+        QVERIFY(payload.value("ok").toBool());
+        QVERIFY(payload.value("configs").toList().size() >= 4);
+    }
+
+    void testCommandRunnerExecutesAndCapturesOutput() {
+        CommandRunner runner;
+        QSignalSpy finishedSpy(&runner, &CommandRunner::finishedSignal);
+        QVERIFY(runner.runCommand(QStringLiteral("Echo Test"), {QStringLiteral("echo"), QStringLiteral("omadots-ok")}));
+        QVERIFY(finishedSpy.wait(4000));
+        QCOMPARE(finishedSpy.count(), 1);
+        QVERIFY(finishedSpy.at(0).at(1).toBool());
+        QVERIFY(runner.outputText().contains("omadots-ok"));
+    }
+
+    void testSingleInstanceIpcDeepLink() {
+        const QString sock = QStringLiteral("omadots-test-ipc-%1").arg(QCoreApplication::applicationPid());
+        SingleInstance server(sock);
+        QVERIFY(server.startListening());
+        QSignalSpy linkSpy(&server, &SingleInstance::deepLinkReceived);
+
+        SingleInstance client(sock);
+        QVariantMap route;
+        route.insert("page", "updates");
+        route.insert("openGrok", true);
+        QVERIFY(client.sendToRunningInstance(route));
+        QVERIFY(linkSpy.wait(2000));
+        QCOMPARE(linkSpy.count(), 1);
+        const QVariantMap received = linkSpy.takeFirst().at(0).toMap();
+        QCOMPARE(received.value("page").toString(), QStringLiteral("updates"));
+        QVERIFY(received.value("openGrok").toBool());
+    }
+};
+
+QTEST_MAIN(OmadotsAppCoreTests)
+#include "test_app_core.moc"
