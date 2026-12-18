@@ -44,7 +44,8 @@ public:
     Q_INVOKABLE QString composeChatPrompt(const QString &userPrompt, const QVariantMap &contextPayload);
     Q_INVOKABLE QString composeAuditPrompt(const QVariantMap &contextPayload);
     Q_INVOKABLE void runResolved(const QString &mode, const QString &displayUserText,
-                                 const QString &agentName, const QStringList &headlessArgv);
+                                 const QString &agentName, const QStringList &headlessArgv,
+                                 const QString &contextPreview = QString());
     Q_INVOKABLE void openInTerminal(const QString &prompt);
     Q_INVOKABLE void openAccountSignIn(const QString &provider);
     Q_INVOKABLE void clearConversation();

@@ -242,6 +242,39 @@ class EngineV2Tests(unittest.TestCase):
         bad_inst = self.run_cli("install-schema", "--json", json.dumps(bad_payload))
         self.assertFalse(bad_inst["ok"])
 
+    def test_prompt_library_tasks_efficiency_and_redaction(self) -> None:
+        tasks = self.run_cli("prompt-tasks")
+        self.assertTrue(tasks["ok"])
+        task_ids = {t["id"] for t in tasks["tasks"]}
+        for expected in (
+            "locate_setting", "audit_performance", "tune_module",
+            "explain_setting", "apply_goal", "author_schema", "diagnose_command",
+        ):
+            self.assertIn(expected, task_ids)
+        self.assertGreaterEqual(len(tasks["goals"]), 4)
+
+        exp = self.run_cli("prompt-build", "--task", "explain_setting", "--id", "omarchy-performance", "--key", "toggle.animations")
+        self.assertTrue(exp["ok"])
+        self.assertLess(exp["estimatedTokens"], 300)
+        self.assertIn("toggle.animations", exp["prompt"])
+
+        tune = self.run_cli("prompt-build", "--task", "tune_module", "--id", "omarchy-performance")
+        self.assertTrue(tune["ok"])
+        self.assertIn("omadots-plan", tune["prompt"])
+
+        aud = self.run_cli("prompt-build", "--task", "audit_performance")
+        self.assertTrue(aud["ok"])
+        self.assertLess(aud["estimatedTokens"], 1200)
+
+        goal = self.run_cli("prompt-build", "--task", "apply_goal", "--goal", "quiet-efficiency")
+        self.assertTrue(goal["ok"])
+        self.assertIn("Quiet & Efficient", goal["title"])
+
+        diag = self.run_cli("prompt-build", "--task", "diagnose_command", "--log", "error: failed to sync for alice@example.com at /home/alice/x")
+        self.assertTrue(diag["ok"])
+        self.assertNotIn("alice@example.com", diag["prompt"])
+        self.assertNotIn("/home/alice", diag["prompt"])
+
     def test_persistent_serve_jsonl_worker(self) -> None:
         proc = subprocess.Popen(
             [sys.executable, str(ROOT_DIR / "dotfiles_engine.py"), "serve"],

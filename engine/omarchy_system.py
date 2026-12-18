@@ -108,7 +108,7 @@ SYSTEM_MODULES: list[dict[str, Any]] = [
         "tagline": "System theme, font, icons & text scale",
         "category": "Omarchy System",
         "brandColor": "#7AA2F7",
-        "icon": "\uF03D8",
+        "icon": "\U000F03D8",
         "iconCandidates": ["/usr/share/omarchy/icon.png", "/usr/share/omarchy/logo.svg"],
         "isSystemModule": True,
         "reload": "omarchy theme refresh",
@@ -119,7 +119,7 @@ SYSTEM_MODULES: list[dict[str, Any]] = [
         "tagline": "Power profiles, visual effects, idle & night light",
         "category": "Omarchy System",
         "brandColor": "#10B981",
-        "icon": "\uF04C5",
+        "icon": "\U000F04C5",
         "iconCandidates": ["/usr/share/omarchy/icon.png"],
         "isSystemModule": True,
         "reload": "",
@@ -130,7 +130,7 @@ SYSTEM_MODULES: list[dict[str, Any]] = [
         "tagline": "Preferred terminal, editor, browser, agent & DNS",
         "category": "Omarchy System",
         "brandColor": "#6366F1",
-        "icon": "\uF003B",
+        "icon": "\U000F003B",
         "iconCandidates": ["/usr/share/omarchy/icon.png"],
         "isSystemModule": True,
         "reload": "",
@@ -141,7 +141,7 @@ SYSTEM_MODULES: list[dict[str, Any]] = [
         "tagline": "Release channel, crash capture & desktop toggles",
         "category": "Omarchy System",
         "brandColor": "#00D2FF",
-        "icon": "\uF0493",
+        "icon": "\U000F0493",
         "iconCandidates": ["/usr/share/omarchy/icon.png"],
         "isSystemModule": True,
         "reload": "",
@@ -255,9 +255,9 @@ def inspect_system_module(mod_id: str, resolve_icon_fn: Any) -> dict[str, Any]:
         if cur_icons and cur_icons not in icon_sets:
             icon_sets.insert(0, cur_icons)
 
-        text_scale_raw = _read_single_value(["omarchy", "display", "text", "size"], "1.0")
-        m_scale = re.search(r"\d+(?:\.\d+)?", text_scale_raw)
-        text_scale = float(m_scale.group(0)) if m_scale else 1.0
+        text_scale_raw = _read_single_value(["omarchy", "display", "text", "size"], "12")
+        m_scale = re.search(r"\d+", text_scale_raw)
+        text_size_px = int(m_scale.group(0)) if m_scale else 12
 
         bg_intro_raw = _read_single_value(["omarchy", "theme", "bg", "intro", "status"], "enabled").lower()
         bg_intro = "disable" not in bg_intro_raw and "off" not in bg_intro_raw
@@ -271,9 +271,9 @@ def inspect_system_module(mod_id: str, resolve_icon_fn: Any) -> dict[str, Any]:
                   "Play subtle wallpaper intro transition on theme switch"),
             _item("font.current", "Typography", "System Monospace Font", "select", cur_font, "dropdown",
                   "Primary monospace typeface across terminals and UI", options=_opts(fonts)),
-            _item("display.text_size", "Typography", "Global Text Scale", "float", text_scale, "slider",
+            _item("display.text_size", "Typography", "Global Text Size (px)", "int", text_size_px, "slider",
                   "Scale text across Omarchy shell, GTK apps, and terminals",
-                  min_v=0.8, max_v=2.0, step_v=0.05),
+                  min_v=8, max_v=24, step_v=1),
         ]
 
     elif mod_id == "omarchy-performance":
@@ -408,10 +408,10 @@ def resolve_system_set_command(mod_id: str, key: str, value: Any) -> list[str]:
         if key == "icons.current":
             return ["omarchy", "icons", "set", val_str]
         if key == "display.text_size":
-            num = float(val_str)
-            if not (0.5 <= num <= 3.0):
-                raise ValueError("Text scale must be between 0.5 and 3.0")
-            return ["omarchy", "display", "text", "size", f"{num:.2f}".rstrip("0").rstrip(".")]
+            num = int(round(float(val_str)))
+            if not (8 <= num <= 28):
+                raise ValueError("Text size must be between 8 and 28 px")
+            return ["omarchy", "display", "text", "size", str(num)]
         if key == "theme.bg_intro":
             return ["omarchy", "theme", "bg", "intro", "enable" if is_true else "disable"]
 
@@ -493,7 +493,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Runs `omarchy update` to upgrade Omarchy and Arch packages",
         "category": "Updates",
         "argv": ["omarchy", "update", "-y"],
-        "icon": "\uF06B0",
+        "icon": "\U000F06B0",
         "accent": "#00D2FF",
     },
     "update-aur": {
@@ -502,7 +502,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Upgrade installed AUR packages",
         "category": "Updates",
         "argv": ["omarchy", "update", "aur", "pkgs"],
-        "icon": "\uF03D7",
+        "icon": "\U000F03D7",
         "accent": "#7AA2F7",
     },
     "update-mise": {
@@ -511,7 +511,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Upgrade language runtimes managed by mise",
         "category": "Updates",
         "argv": ["omarchy", "update", "mise"],
-        "icon": "\uF0493",
+        "icon": "\U000F0493",
         "accent": "#A855F7",
     },
     "update-firmware": {
@@ -520,7 +520,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Check and install system hardware firmware updates",
         "category": "Updates",
         "argv": ["omarchy", "update", "firmware"],
-        "icon": "\uF035B",
+        "icon": "\U000F035B",
         "accent": "#F59E0B",
     },
     "prune-cache": {
@@ -529,7 +529,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Reclaim disk space by removing superseded package archives",
         "category": "Cleanup",
         "argv": ["omarchy", "update", "pkg", "prune"],
-        "icon": "\uF01B4",
+        "icon": "\U000F01B4",
         "accent": "#10B981",
     },
     "remove-orphans": {
@@ -538,7 +538,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Clean up unused dependency packages",
         "category": "Cleanup",
         "argv": ["omarchy", "update", "orphan", "pkgs", "-y"],
-        "icon": "\uF05E8",
+        "icon": "\U000F05E8",
         "accent": "#10B981",
     },
     "snapshot-create": {
@@ -547,7 +547,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Take a bootable system snapshot before making big changes",
         "category": "Snapshots",
         "argv": ["omarchy", "snapshot", "create"],
-        "icon": "\uF0100",
+        "icon": "\U000F0100",
         "accent": "#6366F1",
     },
     "restart-shell": {
@@ -556,7 +556,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Restart bar, dock, and shell widgets cleanly",
         "category": "Services",
         "argv": ["omarchy", "restart", "shell"],
-        "icon": "\uF0450",
+        "icon": "\U000F0450",
         "accent": "#38BDF8",
     },
     "restart-hyprland": {
@@ -565,7 +565,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Reload compositor config without closing windows",
         "category": "Services",
         "argv": ["omarchy", "restart", "hyprctl"],
-        "icon": "\uF062E",
+        "icon": "\U000F062E",
         "accent": "#00D2FF",
     },
     "restart-audio": {
@@ -574,7 +574,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Recover stuck audio devices or PipeWire sessions",
         "category": "Services",
         "argv": ["omarchy", "restart", "audio"],
-        "icon": "\uF057E",
+        "icon": "\U000F057E",
         "accent": "#EC4899",
     },
     "restart-bluetooth": {
@@ -583,7 +583,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Unblock and restart the Bluetooth stack",
         "category": "Services",
         "argv": ["omarchy", "restart", "bluetooth"],
-        "icon": "\uF00AF",
+        "icon": "\U000F00AF",
         "accent": "#3B82F6",
     },
     "restart-wifi": {
@@ -592,7 +592,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Unblock and restart Wi-Fi networking",
         "category": "Services",
         "argv": ["omarchy", "restart", "wifi"],
-        "icon": "\uF05A9",
+        "icon": "\U000F05A9",
         "accent": "#14B8A6",
     },
     "next-wallpaper": {
@@ -601,7 +601,7 @@ MAINTENANCE_ACTIONS: dict[str, dict[str, Any]] = {
         "description": "Cycle to the next background in your current Omarchy theme",
         "category": "Quick",
         "argv": ["omarchy", "theme", "bg", "next"],
-        "icon": "\uF02E9",
+        "icon": "\U000F02E9",
         "accent": "#7AA2F7",
     },
 }

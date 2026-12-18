@@ -61,6 +61,8 @@ Every subcommand emits a single UTF-8 JSON object to `stdout` and exits `0` on s
 - `bundles` / `rollback-bundle --id <bundle-id>` — List and one-click revert multi-file change bundles
 - `agents-list` — Discover installed Omarchy agents, active/default agent, and signed-in subscription account status
 - `agent-select --agent <default|grok|agy|claude|codex|opencode|pi|...>` — Choose preferred Omarchy agent for Omadots
+- `prompt-tasks` — List all direct Prompt Library tasks and built-in desktop goal presets
+- `prompt-build --task <locate_setting|audit_performance|tune_module|explain_setting|apply_goal|author_schema|diagnose_command> [--id ...] [--key ...] [--query ...] [--goal ...] [--log ...] [--resolve-agent]` — Build a minimal, PII-redacted task prompt with token estimate and optional resolved Omarchy agent argv
 - `agent-exec-spec --agent <id> --prompt <text>` — Resolve safe headless and interactive argv for the chosen Omarchy agent
 - `agent-context [--focus <id>]` — Build compact, PII-redacted context payload for Omarchy Agents
 - `agent-schema-prompt --id <id> | --path <path>` — Build a schema-authoring prompt for any installed Omarchy agent

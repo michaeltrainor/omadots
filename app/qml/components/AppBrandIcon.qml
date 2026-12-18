@@ -1,26 +1,28 @@
 import QtQuick
 
+// Minimal Omarchy-native monochrome/accent icon tile — strictly follows active Omarchy theme.
 Rectangle {
     id: root
 
     property string iconSource: ""
     property string iconGlyph: "\u{F062E}"
     property color brandColor: Theme.accent
-    property real tileSize: 34
+    property bool active: false
+    property real tileSize: 24
     property bool dimmed: false
 
-    readonly property real glyphBox: Math.round(tileSize * 0.64)
+    readonly property real glyphBox: Math.round(tileSize * 0.68)
     readonly property bool hasValidImage: iconSource !== "" && img.status === Image.Ready
 
     implicitWidth: tileSize
     implicitHeight: tileSize
     width: tileSize
     height: tileSize
-    radius: Math.max(8, Math.round(tileSize * 0.24))
-    color: Theme.withAlpha(brandColor, dimmed ? 0.08 : 0.16)
+    radius: Theme.radiusSm
+    color: active ? Theme.withAlpha(Theme.accent, 0.16) : Theme.lighterBg
     border.width: 1
-    border.color: Theme.withAlpha(brandColor, dimmed ? 0.20 : 0.42)
-    opacity: dimmed ? 0.65 : 1.0
+    border.color: active ? Theme.withAlpha(Theme.accent, 0.50) : Theme.border
+    opacity: dimmed ? 0.55 : 1.0
 
     Image {
         id: img
@@ -40,8 +42,8 @@ Rectangle {
         textFormat: Text.PlainText
         anchors.centerIn: parent
         text: root.iconGlyph
-        color: root.brandColor
+        color: root.active ? Theme.accent : Theme.fgSecondary
         font.family: Theme.monoFamily
-        font.pixelSize: Math.round(root.tileSize * 0.50)
+        font.pixelSize: Math.round(root.tileSize * 0.56)
     }
 }

@@ -39,6 +39,7 @@ from engine import omarchy_system as om_sys
 from engine import profiler as prof
 from engine import bundles as bndl
 from engine import agent_helpers as agent_h
+from engine import prompt_library as prompt_lib
 
 
 def config_dir() -> Path:
@@ -120,7 +121,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Bar, dock & idle timers",
         "category": "Omarchy",
         "brandColor": "#7AA2F7",
-        "icon": "\uF0493",
+        "icon": "\U000F0493",
         "iconCandidates": ["/usr/share/omarchy/icon.png", "/usr/share/omarchy/logo.svg"],
         "path": "~/.config/omarchy/shell.json",
         "format": "jsonc",
@@ -205,7 +206,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Gaps, borders, corners & animations",
         "category": "Omarchy",
         "brandColor": "#00D2FF",
-        "icon": "\uF062E",
+        "icon": "\U000F062E",
         "iconCandidates": ["hyprland.svg"],
         "requireBin": "hyprctl",
         "path": "~/.config/hypr/looknfeel.lua",
@@ -262,7 +263,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Keyboard, mouse & touchpad feel",
         "category": "Omarchy",
         "brandColor": "#38BDF8",
-        "icon": "\uF030C",
+        "icon": "\U000F030C",
         "iconCandidates": ["hyprland.svg"],
         "requireBin": "hyprctl",
         "path": "~/.config/hypr/input.lua",
@@ -326,7 +327,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "GPU terminal font, padding & cursor",
         "category": "Terminals",
         "brandColor": "#6366F1",
-        "icon": "\uF018D",
+        "icon": "\U000F018D",
         "iconCandidates": [
             "/usr/share/icons/hicolor/128x128/apps/com.mitchellh.ghostty.png",
             "/usr/share/icons/hicolor/512x512/apps/com.mitchellh.ghostty.png",
@@ -357,7 +358,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Wayland terminal font, cursor & scrollback",
         "category": "Terminals",
         "brandColor": "#A78BFA",
-        "icon": "\uF018D",
+        "icon": "\U000F018D",
         "iconCandidates": ["/usr/share/icons/hicolor/scalable/apps/foot.svg"],
         "requireBin": "foot",
         "path": "~/.config/foot/foot.ini",
@@ -380,7 +381,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Fast GPU terminal appearance & clipboard",
         "category": "Terminals",
         "brandColor": "#F46D01",
-        "icon": "\uF018D",
+        "icon": "\U000F018D",
         "iconCandidates": ["alacritty.svg"],
         "requireBin": "alacritty",
         "path": "~/.config/alacritty/alacritty.toml",
@@ -404,7 +405,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "GPU terminal font, opacity & bell",
         "category": "Terminals",
         "brandColor": "#C084FC",
-        "icon": "\uF018D",
+        "icon": "\U000F018D",
         "iconCandidates": ["kitty.svg"],
         "requireBin": "kitty",
         "path": "~/.config/kitty/kitty.conf",
@@ -425,7 +426,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Theme, fonts, vim mode & autosave",
         "category": "Editors & Dev",
         "brandColor": "#3B82F6",
-        "icon": "\uF0169",
+        "icon": "\U000F0169",
         "iconCandidates": ["/usr/share/icons/hicolor/512x512/apps/zed.png"],
         "requireBin": ["zed", "zeditor"],
         "path": "~/.config/zed/settings.json",
@@ -450,7 +451,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Omarchy plain text editor",
         "category": "Editors & Dev",
         "brandColor": "#94A3B8",
-        "icon": "\uF03EB",
+        "icon": "\U000F03EB",
         "iconCandidates": ["/usr/share/icons/hicolor/scalable/apps/plain.svg"],
         "requireBin": "plain",
         "path": "~/.config/plain/settings.conf",
@@ -468,7 +469,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Identity, pull/push workflow & diffs",
         "category": "Editors & Dev",
         "brandColor": "#F05032",
-        "icon": "\uF02A2",
+        "icon": "\U000F02A2",
         "iconCandidates": ["git.svg"],
         "requireBin": "git",
         "path": "~/.config/git/config",
@@ -493,7 +494,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Shell prompt spacing, timeout & path depth",
         "category": "Tools",
         "brandColor": "#DD0B78",
-        "icon": "\uF0463",
+        "icon": "\U000F0463",
         "iconCandidates": ["starship.svg"],
         "requireBin": "starship",
         "path": "~/.config/starship.toml",
@@ -515,7 +516,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "Prefix, mouse, copy mode & scrollback",
         "category": "Tools",
         "brandColor": "#1BB91F",
-        "icon": "\uF018D",
+        "icon": "\U000F018D",
         "iconCandidates": ["tmux.svg"],
         "requireBin": "tmux",
         "path": "~/.config/tmux/tmux.conf",
@@ -540,7 +541,7 @@ BUILTIN_PRESETS: list[dict[str, Any]] = [
         "tagline": "System monitor graphs, refresh & processes",
         "category": "Tools",
         "brandColor": "#10B981",
-        "icon": "\uF0127",
+        "icon": "\U000F0127",
         "iconCandidates": ["/usr/share/icons/hicolor/scalable/apps/btop.svg", "/usr/share/icons/hicolor/48x48/apps/btop.png"],
         "requireBin": "btop",
         "path": "~/.config/btop/btop.conf",
@@ -673,7 +674,7 @@ def build_catalog(include_extra: bool = True) -> list[dict[str, Any]]:
             "tagline": preset.get("tagline", ""),
             "category": preset.get("category", "Tools"),
             "brandColor": preset.get("brandColor", ""),
-            "icon": preset.get("icon", "\uF107B"),
+            "icon": preset.get("icon", "\U000F107B"),
             "iconSource": icon_src,
             "path": str(p),
             "displayPath": shorten_home(str(p)),
@@ -715,7 +716,7 @@ def build_catalog(include_extra: bool = True) -> list[dict[str, Any]]:
             "tagline": str(custom.get("tagline") or base.get("tagline") or shorten_home(str(p))),
             "category": str(custom.get("category") or base.get("category") or "Custom"),
             "brandColor": str(custom.get("brandColor") or base.get("brandColor") or ""),
-            "icon": str(custom.get("icon") or base.get("icon") or "\uF107B"),
+            "icon": str(custom.get("icon") or base.get("icon") or "\U000F107B"),
             "iconSource": icon_src,
             "path": str(p),
             "displayPath": shorten_home(str(p)),
@@ -749,7 +750,7 @@ def resolve_config(cfg_id: str | None, path_arg: str | None = None) -> dict[str,
             "tagline": shorten_home(str(p)),
             "category": "Custom",
             "brandColor": "",
-            "icon": "\uF107B",
+            "icon": "\U000F107B",
             "iconSource": "",
             "path": str(p),
             "displayPath": shorten_home(str(p)),
@@ -3160,7 +3161,7 @@ def cmd_search(args: argparse.Namespace) -> dict[str, Any]:
                 "subtitle": act["description"],
                 "category": act["category"],
                 "brandColor": act.get("accent", "#00D2FF"),
-                "icon": act.get("icon", "\uF0493"),
+                "icon": act.get("icon", "\U000F0493"),
                 "argv": act["argv"],
             })
 
@@ -3178,7 +3179,7 @@ def cmd_search(args: argparse.Namespace) -> dict[str, Any]:
                 "subtitle": entry.get("tagline") or entry.get("displayPath", ""),
                 "category": entry.get("category", "Tools"),
                 "brandColor": entry.get("brandColor", "#7AA2F7"),
-                "icon": entry.get("icon", "\uF107B"),
+                "icon": entry.get("icon", "\U000F107B"),
                 "iconSource": entry.get("iconSource", ""),
                 "isSystemModule": bool(entry.get("isSystemModule", False)),
             })
@@ -3204,7 +3205,7 @@ def cmd_search(args: argparse.Namespace) -> dict[str, Any]:
                     "description": it.get("description", ""),
                     "category": entry.get("category", "Tools"),
                     "brandColor": entry.get("brandColor", "#7AA2F7"),
-                    "icon": entry.get("icon", "\uF107B"),
+                    "icon": entry.get("icon", "\U000F107B"),
                     "iconSource": entry.get("iconSource", ""),
                     "item": it,
                 })
@@ -3260,7 +3261,7 @@ def _resolve_pins_payload() -> dict[str, Any]:
             "configId": cid,
             "configName": cfg["name"],
             "brandColor": cfg.get("brandColor", "#7AA2F7"),
-            "icon": cfg.get("icon", "\uF107B"),
+            "icon": cfg.get("icon", "\U000F107B"),
             "iconSource": cfg.get("iconSource", ""),
             "isSystemModule": bool(cfg.get("isSystemModule", False)),
             "key": key,
@@ -3477,6 +3478,78 @@ def cmd_agent_context(args: argparse.Namespace) -> dict[str, Any]:
     return ctx
 
 
+def cmd_prompt_tasks(_args: argparse.Namespace) -> dict[str, Any]:
+    return prompt_lib.list_prompt_tasks()
+
+
+def cmd_prompt_build(args: argparse.Namespace) -> dict[str, Any]:
+    task = str(getattr(args, "task", "locate_setting") or "locate_setting")
+    configs, inspected = _inspect_all_modules()
+    hw = prof.collect_hardware_profile()
+
+    sample = ""
+    help_out = ""
+    cfg_name = ""
+    cfg_path = ""
+    cfg_fmt = ""
+    cfg_id = str(getattr(args, "id", "") or "").strip()
+
+    if task == "author_schema":
+        target_path = str(getattr(args, "path", "") or "").strip()
+        if cfg_id:
+            entry = resolve_config(cfg_id, "")
+            p = Path(entry["path"])
+            cfg_name = entry["name"]
+            cfg_fmt = entry.get("format", "auto")
+        elif target_path:
+            p = expand_path(target_path)
+            if is_sensitive_path(p):
+                raise ValueError(f"Refused sensitive path: {target_path}")
+            cfg_name = _candidate_display_name(p, config_dir())
+            cfg_id = sanitize_id(p.parent.name if p.stem.lower() in ("config", "settings") else p.stem)
+            cfg_fmt = detect_format(p, read_config_safe(p) if p.is_file() else "", "auto")
+        else:
+            raise ValueError("author_schema requires --id or --path")
+        cfg_path = str(p)
+        sample = read_config_safe(p) if p.is_file() else ""
+        bin_guess = sanitize_id(cfg_id).split("-")[0]
+        if bin_guess and shutil.which(bin_guess):
+            try:
+                pr = subprocess.run([bin_guess, "--help"], capture_output=True, text=True, timeout=2.0, check=False)
+                help_out = (pr.stdout or pr.stderr)[:3000]
+            except Exception:
+                pass
+
+    built = prompt_lib.build_task_prompt(
+        task,
+        configs,
+        inspected,
+        hw,
+        query=str(getattr(args, "query", "") or ""),
+        config_id=cfg_id,
+        key=str(getattr(args, "key", "") or ""),
+        goal=str(getattr(args, "goal", "") or ""),
+        log_text=str(getattr(args, "log", "") or ""),
+        sample_text=sample,
+        help_snippet=help_out,
+        cfg_name=cfg_name,
+        cfg_path=cfg_path,
+        cfg_fmt=cfg_fmt,
+    )
+
+    if bool(getattr(args, "resolve_agent", False)):
+        exec_spec = agent_h.resolve_agent_execution(
+            config_dir(),
+            agent_id=str(getattr(args, "agent", "") or "default"),
+            prompt=built["prompt"],
+        )
+        built["agentId"] = exec_spec["agentId"]
+        built["agentName"] = exec_spec["agentName"]
+        built["headlessArgv"] = exec_spec["headlessArgv"]
+        built["interactiveArgv"] = exec_spec["interactiveArgv"]
+    return built
+
+
 def cmd_agent_schema_prompt(args: argparse.Namespace) -> dict[str, Any]:
     target_id = str(getattr(args, "id", "") or "").strip()
     target_path = str(getattr(args, "path", "") or "").strip()
@@ -3546,7 +3619,7 @@ def cmd_install_schema(args: argparse.Namespace) -> dict[str, Any]:
         "tagline": str(entry_in.get("tagline") or shorten_home(str(ep))),
         "category": str(entry_in.get("category") or "Tools") if str(entry_in.get("category") or "Tools") in CATEGORY_ORDER else "Custom",
         "brandColor": color,
-        "icon": str(entry_in.get("icon") or "\uF107B"),
+        "icon": str(entry_in.get("icon") or "\U000F107B"),
         "path": shorten_home(str(ep)),
         "format": fmt,
         "reload": str(entry_in.get("reload") or ""),
@@ -3580,13 +3653,20 @@ def cmd_install_schema(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def cmd_serve(_args: argparse.Namespace) -> int:
-    """Persistent JSON-Lines RPC loop for sub-5ms native desktop app communication."""
+    """Concurrent JSON-Lines RPC worker so slow CLI checks never block fast list/inspect calls."""
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+
     parser = build_parser()
     handlers = _command_handlers()
-    for raw_line in sys.stdin:
+    write_lock = threading.Lock()
+    mutating_cmds = {"set", "restore", "add", "remove", "pin", "unpin", "apply-plan", "rollback-bundle", "install-schema", "agent-select", "git-commit"}
+    mutate_lock = threading.Lock()
+
+    def handle_line(raw_line: str) -> None:
         line = raw_line.strip()
         if not line:
-            continue
+            return
         req_id = None
         try:
             req = json.loads(line)
@@ -3597,14 +3677,28 @@ def cmd_serve(_args: argparse.Namespace) -> int:
             ns = parser.parse_args([str(a) for a in argv])
             if ns.cmd == "serve":
                 raise ValueError("Recursive serve not allowed")
-            payload = handlers[ns.cmd](ns)
+            if ns.cmd in mutating_cmds:
+                with mutate_lock:
+                    payload = handlers[ns.cmd](ns)
+            else:
+                payload = handlers[ns.cmd](ns)
             out = {"reqId": req_id, "payload": payload}
         except SystemExit as exc:
             out = {"reqId": req_id, "payload": {"ok": False, "error": f"Invalid arguments ({exc.code})"}}
         except Exception as exc:
             out = {"reqId": req_id, "payload": {"ok": False, "error": str(exc)}}
-        sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
-        sys.stdout.flush()
+        encoded = json.dumps(out, ensure_ascii=False) + "\n"
+        with write_lock:
+            sys.stdout.write(encoded)
+            sys.stdout.flush()
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = []
+        for raw_line in sys.stdin:
+            if raw_line.strip():
+                futures.append(pool.submit(handle_line, raw_line))
+        for fut in futures:
+            fut.result()
     return 0
 
 
@@ -3709,6 +3803,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_rb.add_argument("--id", required=True)
 
     sub.add_parser("agents-list")
+    sub.add_parser("prompt-tasks")
+
+    p_pb = sub.add_parser("prompt-build")
+    p_pb.add_argument("--task", required=True)
+    p_pb.add_argument("--query", default="")
+    p_pb.add_argument("--id", default="")
+    p_pb.add_argument("--path", default="")
+    p_pb.add_argument("--key", default="")
+    p_pb.add_argument("--goal", default="")
+    p_pb.add_argument("--log", default="")
+    p_pb.add_argument("--agent", default="default")
+    p_pb.add_argument("--resolve-agent", action="store_true")
 
     p_asel = sub.add_parser("agent-select")
     p_asel.add_argument("--agent", default=None)
@@ -3758,6 +3864,8 @@ def _command_handlers() -> dict[str, Any]:
         "bundles": cmd_bundles,
         "rollback-bundle": cmd_rollback_bundle,
         "agents-list": cmd_agents_list,
+        "prompt-tasks": cmd_prompt_tasks,
+        "prompt-build": cmd_prompt_build,
         "agent-select": cmd_agent_select,
         "agent-exec-spec": cmd_agent_exec_spec,
         "agent-context": cmd_agent_context,

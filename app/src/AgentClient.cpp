@@ -172,7 +172,12 @@ QString AgentClient::composeAuditPrompt(const QVariantMap &contextPayload) {
 }
 
 void AgentClient::runResolved(const QString &mode, const QString &displayUserText,
-                              const QString &agentName, const QStringList &headlessArgv) {
+                              const QString &agentName, const QStringList &headlessArgv,
+                              const QString &contextPreview) {
+    if (!contextPreview.isEmpty()) {
+        m_lastPayloadPreview = contextPreview;
+        emit lastPayloadPreviewChanged();
+    }
     if (headlessArgv.isEmpty()) {
         setError(QStringLiteral("No Omarchy agent command available."));
         return;

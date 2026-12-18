@@ -44,8 +44,9 @@ QString EngineClient::resolveEnginePath() const {
     const QString exeDir = QCoreApplication::applicationDirPath();
     const QStringList candidates = {
         exeDir + QStringLiteral("/../share/omadots/dotfiles_engine.py"),
-        QDir::homePath() + QStringLiteral("/.local/share/omadots/dotfiles_engine.py"),
+        exeDir + QStringLiteral("/../dotfiles_engine.py"),
         QStringLiteral(OMADOTS_SOURCE_DIR) + QStringLiteral("/dotfiles_engine.py"),
+        QDir::homePath() + QStringLiteral("/.local/share/omadots/dotfiles_engine.py"),
         QDir::homePath() + QStringLiteral("/.config/omarchy/plugins/mtd3v.dotfiles/dotfiles_engine.py"),
         exeDir + QStringLiteral("/dotfiles_engine.py"),
     };
