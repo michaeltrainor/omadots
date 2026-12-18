@@ -18,8 +18,8 @@ add_library(omadots_core STATIC
     src/ThemeController.cpp
     src/EngineClient.h
     src/EngineClient.cpp
-    src/GrokClient.h
-    src/GrokClient.cpp
+    src/AgentClient.h
+    src/AgentClient.cpp
     src/CommandRunner.h
     src/CommandRunner.cpp
     src/SingleInstance.h
@@ -54,7 +54,7 @@ qt_add_qml_module(omadots
         qml/components/AppChoiceField.qml
         qml/components/AppSettingRow.qml
         qml/components/CommandPalette.qml
-        qml/components/GrokPanel.qml
+        qml/components/AgentPanel.qml
         qml/views/OverviewView.qml
         qml/views/SettingsView.qml
         qml/views/UpdatesView.qml

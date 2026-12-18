@@ -27,7 +27,7 @@ ScrollView {
                 Layout.fillWidth: true; spacing: 3
                 Text { text: "Change Bundles & Rollback History"; color: Theme.fg; font.pixelSize: 20; font.bold: true }
                 Text {
-                    text: "Every Grok optimization plan and multi-setting fix is saved as an atomic snapshot bundle so you can revert everything in one click."
+                    text: "Every Omarchy Agent optimization plan and multi-setting fix is saved as an atomic snapshot bundle so you can revert everything in one click."
                     color: Theme.fgMuted; font.pixelSize: 12; wrapMode: Text.WordWrap; width: parent.width
                 }
             }
@@ -46,7 +46,7 @@ ScrollView {
             radius: 12; color: Theme.surface; border.width: 1; border.color: Theme.border
             Text {
                 anchors.centerIn: parent
-                text: "No multi-file change bundles yet. Apply a Grok optimization plan or quick fix to see rollback bundles here."
+                text: "No multi-file change bundles yet. Apply an Agent optimization plan or quick fix to see rollback bundles here."
                 color: Theme.fgMuted; font.pixelSize: 13
             }
         }
@@ -83,7 +83,7 @@ ScrollView {
                                     color: Theme.withAlpha(bCard.rolled ? Theme.fgMuted : Theme.accentSecondary, 0.18)
                                     Text {
                                         id: srcT; anchors.centerIn: parent
-                                        text: bCard.rolled ? "ROLLED BACK" : String(bCard.modelData.source || "grok").toUpperCase()
+                                        text: bCard.rolled ? "ROLLED BACK" : String(bCard.modelData.source || "agent").toUpperCase()
                                         color: bCard.rolled ? Theme.fgMuted : Theme.accentSecondary
                                         font.family: Theme.monoFamily; font.pixelSize: 9; font.bold: true
                                     }

@@ -28,8 +28,8 @@ ColumnLayout {
     signal gitCommitRequested(string message, string scope)
     signal openRawFileRequested(string path)
     signal pinSettingRequested(string configId, string key, bool shouldPin)
-    signal optimizeWithGrokRequested(string configId, string configName)
-    signal generateSchemaWithGrokRequested(string configId, string configName)
+    signal optimizeWithAgentRequested(string configId, string configName)
+    signal generateSchemaWithAgentRequested(string configId, string configName)
 
     readonly property color accentBrand: Theme.parseColorOr(String(currentConfig && currentConfig.brandColor || ""), Theme.accent)
     readonly property bool isSysMod: Boolean(currentConfig && currentConfig.isSystemModule)
@@ -133,11 +133,11 @@ ColumnLayout {
                 Row {
                     id: gOptRow; anchors.centerIn: parent; spacing: 6
                     Text { text: "\u{F0674}"; color: Theme.accentSecondary; font.family: Theme.monoFamily; font.pixelSize: 13 }
-                    Text { text: "Tune with Grok"; color: Theme.accentSecondary; font.pixelSize: 12; font.bold: true }
+                    Text { text: "Tune with Agent"; color: Theme.accentSecondary; font.pixelSize: 12; font.bold: true }
                 }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: if (root.currentConfig) root.optimizeWithGrokRequested(root.currentConfig.id, root.currentConfig.name)
+                    onClicked: if (root.currentConfig) root.optimizeWithAgentRequested(root.currentConfig.id, root.currentConfig.name)
                 }
             }
 
@@ -251,10 +251,10 @@ ColumnLayout {
                     visible: !root.isSysMod && Boolean(root.currentConfig && !root.currentConfig.isPreset)
                     implicitWidth: gSchTxt.implicitWidth + 18; implicitHeight: 36; radius: 9
                     color: Theme.surface; border.width: 1; border.color: Theme.border
-                    Text { id: gSchTxt; anchors.centerIn: parent; text: "✨ Curate with Grok"; color: Theme.accentSecondary; font.pixelSize: 12 }
+                    Text { id: gSchTxt; anchors.centerIn: parent; text: "✨ Curate with Agent"; color: Theme.accentSecondary; font.pixelSize: 12 }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.currentConfig) root.generateSchemaWithGrokRequested(root.currentConfig.id, root.currentConfig.name)
+                        onClicked: if (root.currentConfig) root.generateSchemaWithAgentRequested(root.currentConfig.id, root.currentConfig.name)
                     }
                 }
 

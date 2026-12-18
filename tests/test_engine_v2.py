@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT_DIR))
 import dotfiles_engine as eng
 from engine import omarchy_system as om_sys
 from engine import profiler as prof
-from engine import grok_helpers as grok_h
+from engine import agent_helpers as agent_h
 
 
 class EngineV2Tests(unittest.TestCase):
@@ -37,18 +37,14 @@ class EngineV2Tests(unittest.TestCase):
             "DOTFILES_MANAGER_SCHEMAS",
             "DOTFILES_MANAGER_STATE_DIR",
             "OMADOTS_PINS_PATH",
-            "OMADOTS_AI_CONFIG",
-            "XAI_API_KEY",
-            "OMADOTS_GROK_API_KEY",
+            "OMADOTS_AGENT_CONFIG",
         )
         self.old_env = {k: os.environ.get(k) for k in self.env_keys}
         os.environ["DOTFILES_MANAGER_REGISTRY"] = str(self.root / "registry.json")
         os.environ["DOTFILES_MANAGER_SCHEMAS"] = str(self.root / "schemas.json")
         os.environ["DOTFILES_MANAGER_STATE_DIR"] = str(self.root / "state")
         os.environ["OMADOTS_PINS_PATH"] = str(self.root / "pins.json")
-        os.environ["OMADOTS_AI_CONFIG"] = str(self.root / "omadots-ai.json")
-        os.environ.pop("XAI_API_KEY", None)
-        os.environ.pop("OMADOTS_GROK_API_KEY", None)
+        os.environ["OMADOTS_AGENT_CONFIG"] = str(self.root / "omadots-agent.json")
 
     def tearDown(self) -> None:
         for k, v in self.old_env.items():
@@ -182,31 +178,40 @@ class EngineV2Tests(unittest.TestCase):
         self.assertIn("update_ms = 500", cfg_b.read_text(encoding="utf-8"))
         self.assertTrue(any(b["id"] == bid and b["rolledBack"] for b in rb["bundles"]))
 
-    def test_ai_config_permissions_grok_context_and_schema_install(self) -> None:
-        saved = self.run_cli(
-            "ai-config-set",
-            "--api-key", "xai-test-key-1234567890",
-            "--model", "grok-4",
-            "--base-url", "https://api.x.ai/v1",
-        )
-        self.assertTrue(saved["ok"])
-        self.assertTrue(saved["hasApiKey"])
-        self.assertNotIn("apiKey", saved)
+    def test_omarchy_agents_discovery_selection_context_and_schema_install(self) -> None:
+        listed = self.run_cli("agents-list")
+        self.assertTrue(listed["ok"])
+        self.assertIn("agents", listed)
+        agent_ids = {a["id"] for a in listed["agents"]}
+        for expected in ("grok", "agy", "claude", "codex", "opencode", "pi"):
+            self.assertIn(expected, agent_ids)
 
-        ai_file = Path(os.environ["OMADOTS_AI_CONFIG"])
-        mode = stat.S_IMODE(ai_file.stat().st_mode)
-        self.assertEqual(mode, 0o600)
+        sel = self.run_cli("agent-select", "--agent", "claude")
+        self.assertTrue(sel["ok"])
+        self.assertEqual(sel["preferredAgent"], "claude")
 
-        with_sec = self.run_cli("ai-config-get", "--include-secret")
-        self.assertEqual(with_sec["apiKey"], "xai-test-key-1234567890")
+        sel_def = self.run_cli("agent-select", "--agent", "default")
+        self.assertTrue(sel_def["ok"])
+        self.assertEqual(sel_def["preferredAgent"], "default")
 
-        ctx = self.run_cli("grok-context")
+        bad_sel = self.run_cli("agent-select", "--agent", "not-a-real-agent")
+        self.assertFalse(bad_sel["ok"])
+
+        ctx = self.run_cli("agent-context")
         self.assertTrue(ctx["ok"])
         self.assertIn("omadots-plan", ctx["systemPrompt"])
         self.assertIn("hardware", ctx["context"])
         self.assertIn("modules", ctx["context"])
+        self.assertIn("agents", ctx)
 
-        # Install a Grok-authored schema and confirm dry-run validation passes
+        # If at least one agent is installed on this host, agent-exec-spec resolves cleanly
+        if listed["installedCount"] > 0:
+            spec = self.run_cli("agent-exec-spec", "--agent", "default", "--prompt", "hello")
+            self.assertTrue(spec["ok"])
+            self.assertIsInstance(spec["headlessArgv"], list)
+            self.assertIn("hello", spec["headlessArgv"])
+
+        # Install an agent-authored schema and confirm dry-run validation passes
         sample_cfg = self.root / "zellij.toml"
         sample_cfg.write_text("simplified_ui = false\nscroll_buffer_size = 10000\n", encoding="utf-8")
         schema_payload = {

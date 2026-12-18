@@ -38,7 +38,7 @@ from engine.extra_presets import EXTRA_PRESETS
 from engine import omarchy_system as om_sys
 from engine import profiler as prof
 from engine import bundles as bndl
-from engine import grok_helpers as grok_h
+from engine import agent_helpers as agent_h
 
 
 def config_dir() -> Path:
@@ -3441,34 +3441,43 @@ def cmd_rollback_bundle(args: argparse.Namespace) -> dict[str, Any]:
     return bndl.rollback_bundle(state_dir(), args.id, atomic_write_text, system_revert_fn=_revert_sys)
 
 
-def cmd_ai_config_get(args: argparse.Namespace) -> dict[str, Any]:
-    return grok_h.load_ai_config(config_dir(), include_secret=bool(getattr(args, "include_secret", False)))
+def cmd_agents_list(_args: argparse.Namespace) -> dict[str, Any]:
+    return agent_h.discover_omarchy_agents(config_dir())
 
 
-def cmd_ai_config_set(args: argparse.Namespace) -> dict[str, Any]:
+def cmd_agent_select(args: argparse.Namespace) -> dict[str, Any]:
     redact = None
     if getattr(args, "redact_pii", "") != "":
         redact = str(args.redact_pii).lower() in ("true", "1", "yes", "on")
-    return grok_h.save_ai_config(
+    agent_h.save_agent_prefs(
         config_dir(),
-        api_key=args.api_key if getattr(args, "api_key", None) is not None else None,
-        base_url=args.base_url if getattr(args, "base_url", None) is not None else None,
-        model=args.model if getattr(args, "model", None) is not None else None,
+        preferred_agent=args.agent if getattr(args, "agent", None) is not None else None,
         redact_pii=redact,
         atomic_write_fn=atomic_write_text,
     )
+    return agent_h.discover_omarchy_agents(config_dir())
 
 
-def cmd_grok_context(args: argparse.Namespace) -> dict[str, Any]:
-    configs, inspected = _inspect_all_modules()
-    hw = prof.collect_hardware_profile()
-    eff = prof.evaluate_local_efficiency(hw, inspected)
-    return grok_h.build_grok_context(
-        configs, inspected, hw, eff, focus_config_id=str(getattr(args, "focus", "") or "")
+def cmd_agent_exec_spec(args: argparse.Namespace) -> dict[str, Any]:
+    return agent_h.resolve_agent_execution(
+        config_dir(),
+        agent_id=str(getattr(args, "agent", "") or "default"),
+        prompt=str(args.prompt),
     )
 
 
-def cmd_grok_schema_prompt(args: argparse.Namespace) -> dict[str, Any]:
+def cmd_agent_context(args: argparse.Namespace) -> dict[str, Any]:
+    configs, inspected = _inspect_all_modules()
+    hw = prof.collect_hardware_profile()
+    eff = prof.evaluate_local_efficiency(hw, inspected)
+    ctx = agent_h.build_agent_context(
+        configs, inspected, hw, eff, focus_config_id=str(getattr(args, "focus", "") or "")
+    )
+    ctx["agents"] = agent_h.discover_omarchy_agents(config_dir())
+    return ctx
+
+
+def cmd_agent_schema_prompt(args: argparse.Namespace) -> dict[str, Any]:
     target_id = str(getattr(args, "id", "") or "").strip()
     target_path = str(getattr(args, "path", "") or "").strip()
     if target_id:
@@ -3485,7 +3494,7 @@ def cmd_grok_schema_prompt(args: argparse.Namespace) -> dict[str, Any]:
         cfg_id = sanitize_id(p.parent.name if p.stem.lower() in ("config", "settings") else p.stem)
         cfg_fmt = detect_format(p, read_config_safe(p) if p.is_file() else "", "auto")
     else:
-        raise ValueError("grok-schema-prompt requires --id or --path")
+        raise ValueError("agent-schema-prompt requires --id or --path")
 
     sample = read_config_safe(p) if p.is_file() else ""
     help_out = ""
@@ -3496,7 +3505,7 @@ def cmd_grok_schema_prompt(args: argparse.Namespace) -> dict[str, Any]:
             help_out = (pr.stdout or pr.stderr)[:3500]
         except Exception:
             pass
-    return grok_h.build_schema_author_prompt(cfg_id, cfg_name, str(p), cfg_fmt, sample, help_out)
+    return agent_h.build_schema_author_prompt(cfg_id, cfg_name, str(p), cfg_fmt, sample, help_out)
 
 
 def cmd_install_schema(args: argparse.Namespace) -> dict[str, Any]:
@@ -3699,21 +3708,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_rb = sub.add_parser("rollback-bundle")
     p_rb.add_argument("--id", required=True)
 
-    p_aig = sub.add_parser("ai-config-get")
-    p_aig.add_argument("--include-secret", action="store_true")
+    sub.add_parser("agents-list")
 
-    p_ais = sub.add_parser("ai-config-set")
-    p_ais.add_argument("--api-key", default=None)
-    p_ais.add_argument("--base-url", default=None)
-    p_ais.add_argument("--model", default=None)
-    p_ais.add_argument("--redact-pii", default="")
+    p_asel = sub.add_parser("agent-select")
+    p_asel.add_argument("--agent", default=None)
+    p_asel.add_argument("--redact-pii", default="")
 
-    p_gctx = sub.add_parser("grok-context")
-    p_gctx.add_argument("--focus", default="")
+    p_aex = sub.add_parser("agent-exec-spec")
+    p_aex.add_argument("--agent", default="default")
+    p_aex.add_argument("--prompt", required=True)
 
-    p_gsp = sub.add_parser("grok-schema-prompt")
-    p_gsp.add_argument("--id", default="")
-    p_gsp.add_argument("--path", default="")
+    p_actx = sub.add_parser("agent-context")
+    p_actx.add_argument("--focus", default="")
+
+    p_asp = sub.add_parser("agent-schema-prompt")
+    p_asp.add_argument("--id", default="")
+    p_asp.add_argument("--path", default="")
 
     p_isch = sub.add_parser("install-schema")
     p_isch.add_argument("--json", required=True)
@@ -3747,10 +3757,11 @@ def _command_handlers() -> dict[str, Any]:
         "apply-plan": cmd_apply_plan,
         "bundles": cmd_bundles,
         "rollback-bundle": cmd_rollback_bundle,
-        "ai-config-get": cmd_ai_config_get,
-        "ai-config-set": cmd_ai_config_set,
-        "grok-context": cmd_grok_context,
-        "grok-schema-prompt": cmd_grok_schema_prompt,
+        "agents-list": cmd_agents_list,
+        "agent-select": cmd_agent_select,
+        "agent-exec-spec": cmd_agent_exec_spec,
+        "agent-context": cmd_agent_context,
+        "agent-schema-prompt": cmd_agent_schema_prompt,
         "install-schema": cmd_install_schema,
     }
 

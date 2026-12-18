@@ -21,8 +21,8 @@ If `omadots` is already running, invoking it with any flag below routes directly
 | `omadots --page bundles` | Open Change Bundles & Rollback History |
 | `omadots --config <id>` | Jump straight to a specific Omarchy module or app (e.g. `hyprland-look`, `omarchy-appearance`, `ghostty`) |
 | `omadots --search "<query>"` | Open the global `Ctrl+K` command & settings palette pre-filled |
-| `omadots --ask-grok` | Open with the built-in Grok Assistant panel visible |
-| `omadots --grok "<prompt>"` | Open Grok and submit a prompt immediately |
+| `omadots --ask-agent` | Open with the built-in Omarchy Agent panel visible |
+| `omadots --agent-prompt "<prompt>"` | Open the Omarchy Agent panel and send a prompt immediately |
 
 ---
 
@@ -51,18 +51,20 @@ Every subcommand emits a single UTF-8 JSON object to `stdout` and exits `0` on s
 - `discover [--root <dir>] [--limit 30]` — Safe local dotfile scan skipping secrets/credentials
 - `validate [--id <id>] [--dry-run]` — Validate registry and schemas
 
-### v2 Hub, Profiler, Bundles & Grok Commands
+### v2 Hub, Profiler, Bundles & Omarchy Agent Commands
 - `search --query <q> [--limit 40]` — Global search across all Omarchy system modules, app settings, and maintenance actions
 - `updates-overview` — Fetch Omarchy version, channel, update availability, snapshots, and maintenance actions
 - `profile` — Collect read-only hardware/power profile + instant offline Efficiency Score and recommendations
 - `pins` / `pin --id <id> --key <key>` / `unpin --id <id> --key <key>` — Manage settings pinned to the Omarchy Bar Quick Menu
 - `validate-plan --json '<plan>'` — Validate a structured multi-setting plan against schemas and allowlists
-- `apply-plan --json '<plan>' [--title ...] [--source grok|local|user]` — Snapshot all touched files into an atomic bundle and apply changes
+- `apply-plan --json '<plan>' [--title ...] [--source agent|local|user]` — Snapshot all touched files into an atomic bundle and apply changes
 - `bundles` / `rollback-bundle --id <bundle-id>` — List and one-click revert multi-file change bundles
-- `ai-config-get [--include-secret]` / `ai-config-set [--api-key ...] [--base-url ...] [--model ...]` — Manage `~/.config/omarchy/omadots-ai.json` (`0600`)
-- `grok-context [--focus <id>]` — Build compact, PII-redacted context payload for Grok
-- `grok-schema-prompt --id <id> | --path <path>` — Build a schema-authoring prompt for Grok
-- `install-schema --json '<payload>'` — Validate and install a Grok-authored config entry + schema (`--dry-run` gated)
+- `agents-list` — Discover installed Omarchy agents, active/default agent, and signed-in subscription account status
+- `agent-select --agent <default|grok|agy|claude|codex|opencode|pi|...>` — Choose preferred Omarchy agent for Omadots
+- `agent-exec-spec --agent <id> --prompt <text>` — Resolve safe headless and interactive argv for the chosen Omarchy agent
+- `agent-context [--focus <id>]` — Build compact, PII-redacted context payload for Omarchy Agents
+- `agent-schema-prompt --id <id> | --path <path>` — Build a schema-authoring prompt for any installed Omarchy agent
+- `install-schema --json '<payload>'` — Validate and install an agent-authored config entry + schema (`--dry-run` gated)
 - `serve` — Persistent newline-delimited JSON-RPC worker (`{"reqId": 1, "argv": ["list"]}`)
 
 ---
@@ -71,10 +73,7 @@ Every subcommand emits a single UTF-8 JSON object to `stdout` and exits `0` on s
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `XAI_API_KEY` / `OMADOTS_GROK_API_KEY` | — | xAI API key for built-in Grok Assistant |
-| `OMADOTS_GROK_MODEL` | `grok-4-fast` | Default Grok model override |
-| `OMADOTS_AI_BASE_URL` | `https://api.x.ai/v1` | OpenAI-compatible API endpoint (xAI or local models) |
-| `OMADOTS_AI_CONFIG` | `~/.config/omarchy/omadots-ai.json` | Private (`0600`) Grok configuration path |
+| `OMADOTS_AGENT_CONFIG` | `~/.config/omarchy/omadots-agent.json` | Preferred Omarchy agent selection (no secrets/keys) |
 | `OMADOTS_PINS_PATH` | `~/.config/omarchy/omadots-pins.json` | Synced bar-menu pinned settings file |
 | `DOTFILES_MANAGER_REGISTRY` | `~/.config/omarchy/dotfiles-manager.json` | Registry JSON override |
 | `DOTFILES_MANAGER_SCHEMAS` | `~/.config/omarchy/dotfiles-schemas.json` | Standalone schemas JSON override |

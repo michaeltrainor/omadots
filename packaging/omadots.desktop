@@ -2,10 +2,10 @@
 Type=Application
 Name=Omadots
 GenericName=Omarchy Settings
-Comment=One-stop settings hub for Omarchy, installed apps, updates & Grok AI optimization
+Comment=One-stop settings hub for Omarchy, installed apps, updates & Omarchy Agents
 Exec=omadots
 Icon=omadots
 Terminal=false
 Categories=Settings;System;Utility;
-Keywords=omarchy;settings;dotfiles;hyprland;grok;updates;preferences;theme;
+Keywords=omarchy;settings;dotfiles;hyprland;agent;grok;claude;codex;updates;preferences;theme;
 StartupWMClass=omadots
